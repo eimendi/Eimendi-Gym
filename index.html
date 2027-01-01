@@ -3046,7 +3046,6 @@
       // CORE
       { id: 'core_plank', name: 'Plancha abdominal (seg o reps)', muscle: 'Core', equipment: 'Peso corporal', defaultReps: '45' },
       { id: 'core_crunch_mac', name: 'Abdominales en máquina', muscle: 'Core', equipment: 'Máquina', defaultReps: '15' },
-      { id: 'core_cable_crunch', name: 'Crunch en polea', muscle: 'Core', equipment: 'Polea', defaultReps: '15' },
       { id: 'core_tubular_pallof', name: 'Press Pallof con goma (anclaje puerta)', muscle: 'Core', equipment: 'Gomas tubulares', defaultReps: '12', notes: 'De lado a la puerta; empuja el asa recto al frente evitando girar el tronco.' },
       { id: 'core_tubular_crunch', name: 'Crunch de rodillas con gomas (arriba)', muscle: 'Core', equipment: 'Gomas tubulares', defaultReps: '15', notes: 'Anclaje alto en puerta; curva la columna llevando codos hacia las rodillas.' },
       { id: 'core_loop_rotation', name: 'Rotación de tronco con banda larga', muscle: 'Core', equipment: 'Banda larga', defaultReps: '12', notes: 'Giro controlado activando oblicuos sin mover las caderas.' },
@@ -3055,19 +3054,14 @@
       { id: 'core_leg_raise', name: 'Elevación de piernas', muscle: 'Core', equipment: 'Peso corporal', defaultReps: '12-15' },
       { id: 'core_pallof', name: 'Press Pallof en polea (Antirotación)', muscle: 'Core', equipment: 'Polea', defaultReps: '12' },
 
-      // CARDIO / METABÓLICO (ADAPTADO POR NIVEL: PRINCIPIANTE / MEDIO / AVANZADO)
+      // CARDIO (SIEMPRE ANDAR O CORRER, ADAPTADO POR NIVEL: PRINCIPIANTE / MEDIO / AVANZADO)
       { id: 'cardio_incline_walk', name: 'Caminata en cinta con inclinación (min)', muscle: 'Cardio', equipment: 'Cardio', defaultReps: '25', notes: 'Mínimo 20-30 min a paso ligero (4.5-5.5 km/h) con inclinación 6-10%. Ideal principiante.' },
       { id: 'cardio_incline_walk_mid', name: 'Cinta inclinada viva (min)', muscle: 'Cardio', equipment: 'Cardio', defaultReps: '25', notes: '25-30 min con inclinación 8-12% sin agarrarte a la cinta para quemar más.' },
       { id: 'cardio_walk_jog', name: 'Intervalos caminar + trote suave (min)', muscle: 'Cardio', equipment: 'Cardio', defaultReps: '25', notes: 'Alterna 3 min caminando rápido + 2 min trote suave durante 25-30 min.' },
       { id: 'cardio_run_continuous', name: 'Carrera continua / trote vivo (min)', muscle: 'Cardio', equipment: 'Cardio', defaultReps: '30', notes: '25-35 min a ritmo sostenido cómodo-exigente (Z2-Z3). Nivel avanzado.' },
       { id: 'cardio_hiit_treadmill', name: 'HIIT / Series en cinta (min)', muscle: 'Cardio', equipment: 'Cardio', defaultReps: '20', notes: '5 min calentar + 10 × (1 min rápido / 1 min caminar) + 5 min enfriar.' },
       { id: 'cardio_walk_outdoor', name: 'Caminata rápida exterior / cuesta (min)', muscle: 'Cardio', equipment: 'Peso corporal', defaultReps: '30', notes: 'Mínimo 25-35 min a paso vivo; añade tramos con cuesta si puedes. Ideal en casa.' },
-      { id: 'cardio_run_outdoor', name: 'Correr / trote exterior (min)', muscle: 'Cardio', equipment: 'Peso corporal', defaultReps: '30', notes: '25-40 min de carrera continua o cambios de ritmo al aire libre.' },
-      { id: 'cardio_elliptical', name: 'Elíptica ritmo constante (min)', muscle: 'Cardio', equipment: 'Cardio', defaultReps: '20', notes: '20-25 min resistencia media, bajo impacto articular.' },
-      { id: 'cardio_bike', name: 'Bicicleta estática / Spinning (min)', muscle: 'Cardio', equipment: 'Cardio', defaultReps: '25', notes: '20-30 min con cadencia fluida y tramos de resistencia.' },
-      { id: 'cardio_rower', name: 'Remo ergómetro (min)', muscle: 'Cardio', equipment: 'Cardio', defaultReps: '15', notes: '12-20 min ritmo vivo activando espalda y piernas.' },
-      { id: 'cardio_stairs', name: 'Escaladora exigente (min)', muscle: 'Cardio', equipment: 'Cardio', defaultReps: '15', notes: '15-20 min sin apoyarte en los brazos para máximo trabajo de glúteo y cardio.' },
-      { id: 'cardio_jumping_jacks', name: 'Circuito cardio / Jumping Jacks (min)', muscle: 'Cardio', equipment: 'Peso corporal', defaultReps: '15', notes: 'Alterna 40s Jumping Jacks / rodillas altas / burpees suaves + 20s descanso.' }
+      { id: 'cardio_run_outdoor', name: 'Correr / trote exterior (min)', muscle: 'Cardio', equipment: 'Peso corporal', defaultReps: '30', notes: '25-40 min de carrera continua o cambios de ritmo al aire libre.' }
     ];
 
     // =========================================================================
@@ -3192,21 +3186,38 @@
         saveProgram();
       }
 
-      // Sustituir automáticamente 'Cruces en polea' en días NO completados ya creados
+      // Sustituir automáticamente ejercicios retirados ('Cruces en polea', 'Crunch en polea' y cardio que no sea andar/correr) en días NO completados
       if (STATE.program && Array.isArray(STATE.program.weeks)) {
-        let replacedCableFly = false;
+        let replacedAny = false;
         const altPecDeck = BASE_EXERCISES.find(e => e.id === 'chest_pec_deck');
         const altDbFly = BASE_EXERCISES.find(e => e.id === 'chest_db_fly');
+        const altPlank = BASE_EXERCISES.find(e => e.id === 'core_plank');
+        const altDeadbug = BASE_EXERCISES.find(e => e.id === 'core_deadbug');
         const preferDb = STATE.profile.equipment === 'dumbbells' || STATE.profile.location === 'home';
+        const isHome = STATE.profile.location === 'home' || STATE.profile.equipment === 'home';
+        const lv = STATE.profile.level || 'beginner';
+        const walkRunFallbackId = lv === 'advanced'
+          ? (isHome ? 'cardio_run_outdoor' : 'cardio_run_continuous')
+          : (lv === 'intermediate' ? 'cardio_walk_jog' : (isHome ? 'cardio_walk_outdoor' : 'cardio_incline_walk'));
+        const altCardio = BASE_EXERCISES.find(e => e.id === walkRunFallbackId) || BASE_EXERCISES.find(e => e.id === 'cardio_incline_walk');
+        const removedCardioIds = new Set(['cardio_elliptical', 'cardio_bike', 'cardio_rower', 'cardio_stairs', 'cardio_jumping_jacks']);
+
         STATE.program.weeks.forEach(w => {
           (w.days || []).forEach(d => {
             if (d.completed || !Array.isArray(d.exercises)) return;
             const hasPecDeck = d.exercises.some(e => e.exId === 'chest_pec_deck');
+            const hasPlank = d.exercises.some(e => e.exId === 'core_plank');
             d.exercises = d.exercises.map(ex => {
-              if (ex.exId !== 'chest_cable_fly') return ex;
-              replacedCableFly = true;
-              const pick = (!preferDb && !hasPecDeck && altPecDeck) ? altPecDeck : altDbFly;
+              let pick = null;
+              if (ex.exId === 'chest_cable_fly') {
+                pick = (!preferDb && !hasPecDeck && altPecDeck) ? altPecDeck : altDbFly;
+              } else if (ex.exId === 'core_cable_crunch') {
+                pick = (!hasPlank && altPlank) ? altPlank : altDeadbug;
+              } else if (removedCardioIds.has(ex.exId)) {
+                pick = altCardio;
+              }
               if (!pick) return ex;
+              replacedAny = true;
               return {
                 ...ex,
                 exId: pick.id,
@@ -3218,7 +3229,7 @@
             });
           });
         });
-        if (replacedCableFly) saveProgram();
+        if (replacedAny) saveProgram();
       }
 
       // Posicionar automáticamente en la semana real que corresponde a HOY
@@ -3470,14 +3481,14 @@
       const level = p.level || 'beginner';
       const byLevel = {
         beginner: loc === 'home'
-          ? ['cardio_walk_outdoor', 'cardio_jumping_jacks']
-          : ['cardio_incline_walk', 'cardio_elliptical', 'cardio_bike'],
+          ? ['cardio_walk_outdoor']
+          : ['cardio_incline_walk', 'cardio_walk_outdoor'],
         intermediate: loc === 'home'
-          ? ['cardio_walk_jog', 'cardio_walk_outdoor', 'cardio_jumping_jacks']
-          : ['cardio_incline_walk_mid', 'cardio_walk_jog', 'cardio_elliptical', 'cardio_bike'],
+          ? ['cardio_walk_jog', 'cardio_walk_outdoor']
+          : ['cardio_incline_walk_mid', 'cardio_walk_jog', 'cardio_walk_outdoor'],
         advanced: loc === 'home'
-          ? ['cardio_run_outdoor', 'cardio_walk_jog', 'cardio_jumping_jacks']
-          : ['cardio_run_continuous', 'cardio_hiit_treadmill', 'cardio_stairs', 'cardio_rower']
+          ? ['cardio_run_outdoor', 'cardio_walk_jog']
+          : ['cardio_run_continuous', 'cardio_hiit_treadmill', 'cardio_run_outdoor']
       };
       const ids = byLevel[level] || byLevel.beginner;
       const all = getAllExercises();
@@ -4101,55 +4112,50 @@
       const cable = isBand ? '#34d399' : (isLight ? '#0284c7' : '#38bdf8');
       const bgLine = isLight ? '#cbd5e1' : '#334155';
       const floor = `<line x1="5" y1="70" x2="75" y2="70" stroke="${bgLine}" stroke-width="2.6" stroke-linecap="round"/>`;
+      const mat = `${floor}<rect x="8" y="65.5" width="64" height="4.5" rx="2" fill="${mut}" opacity="0.7"/>`;
       let art = '';
 
-      // ---- CARDIO ----
-      if (name.includes('cinta') || (isCardio && name.includes('caminata'))) {
-        art = `<path d="M9 62 L64 49 L67 55 L12 68 Z" fill="${mut}"/>
-               <path d="M58 50 L64 24 L52 20" fill="none" stroke="${mut}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-               <rect x="46" y="15" width="13" height="6" rx="2.5" fill="${ac}"/>
-               <circle cx="35" cy="18" r="5.5" fill="${ink}"/>
-               <path d="M35 24 L31 39" stroke="${ink}" stroke-width="6.5" stroke-linecap="round"/>
-               <path d="M31 39 L20 55 M31 39 L44 48 L41 54" fill="none" stroke="${ink}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
-               <path d="M33 28 L45 31 M33 28 L22 34" stroke="${ac}" stroke-width="3.8" stroke-linecap="round"/>
-               <path d="M12 43 L22 40 M19 37 L22 40 L19 44" fill="none" stroke="${ac}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`;
-      } else if (name.includes('bicicleta') || name.includes('spinning')) {
-        art = `${floor}
-               <circle cx="24" cy="54" r="12" fill="none" stroke="${ac}" stroke-width="3.8"/>
-               <circle cx="24" cy="54" r="3.2" fill="${ac}"/>
-               <circle cx="57" cy="54" r="10" fill="none" stroke="${mut}" stroke-width="3.2"/>
-               <path d="M24 54 L41 36 L57 54 M41 36 L36 24 L27 24 M57 54 L52 22 L61 19" fill="none" stroke="${ink}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-               <rect x="23" y="20" width="14" height="4.8" rx="2.4" fill="${ac}"/>`;
-      } else if (name.includes('elíptica')) {
-        art = `${floor}
-               <ellipse cx="40" cy="61" rx="24" ry="6" fill="none" stroke="${mut}" stroke-width="3"/>
-               <path d="M55 59 L62 19" stroke="${mut}" stroke-width="3.6" stroke-linecap="round"/>
-               <circle cx="37" cy="16" r="5.5" fill="${ink}"/>
-               <path d="M37 22 L34 39" stroke="${ink}" stroke-width="6.5" stroke-linecap="round"/>
-               <path d="M34 39 L25 58 M34 39 L48 56" stroke="${ink}" stroke-width="4.4" stroke-linecap="round"/>
-               <path d="M36 27 L60 23" stroke="${ac}" stroke-width="3.8" stroke-linecap="round"/>`;
-      } else if (name.includes('escaladora')) {
-        art = `<path d="M10 68 L25 68 L25 56 L40 56 L40 44 L55 44 L55 32 L70 32" fill="none" stroke="${mut}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-               <circle cx="34" cy="16" r="5.5" fill="${ink}"/>
-               <path d="M34 22 L31 37" stroke="${ink}" stroke-width="6.5" stroke-linecap="round"/>
-               <path d="M31 37 L21 53 M31 37 L45 41 L45 53" fill="none" stroke="${ink}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
-               <path d="M15 30 L15 16 M11 21 L15 16 L19 21" fill="none" stroke="${ac}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
-      } else if (name.includes('remo ergómetro') || (isCardio && name.includes('remo'))) {
-        art = `${floor}
-               <rect x="10" y="60" width="60" height="5.5" rx="2.5" fill="${mut}"/>
-               <circle cx="59" cy="50" r="10" fill="none" stroke="${ac}" stroke-width="3.6"/>
-               <circle cx="24" cy="22" r="5.4" fill="${ink}"/>
-               <path d="M25 29 L31 45" stroke="${ink}" stroke-width="6.5" stroke-linecap="round"/>
-               <path d="M31 45 L43 56 L53 55" fill="none" stroke="${ink}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
-               <path d="M27 33 L50 45" stroke="${cable}" stroke-width="3"/>
-               <circle cx="27" cy="33" r="3" fill="${ac}"/>`;
+      // ---- CARDIO (SIEMPRE ANDAR O CORRER) ----
+      if (name.includes('hiit') || (name.includes('series') && name.includes('cinta'))) {
+        // Carrera rápida en cinta con líneas de velocidad
+        art = `<path d="M10 64 L66 56 L68 62 L12 69 Z" fill="${mut}"/>
+               <path d="M59 57 L64 26 L53 22" fill="none" stroke="${mut}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+               <rect x="47" y="17" width="12" height="6" rx="2.5" fill="${ac}"/>
+               <circle cx="40" cy="18" r="5.2" fill="${ink}"/>
+               <path d="M37 24 L30 39" stroke="${ink}" stroke-width="6.5" stroke-linecap="round"/>
+               <path d="M30 39 L19 52 L17 61 M30 39 L43 46 L40 58" fill="none" stroke="${ink}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+               <path d="M35 28 L49 30 M35 28 L20 34" stroke="${ac}" stroke-width="3.8" stroke-linecap="round"/>
+               <path d="M6 27 L17 27 M5 35 L15 35 M7 43 L16 43" stroke="${ac}" stroke-width="2.4" stroke-linecap="round"/>`;
+      } else if (name.includes('cinta')) {
+        // Caminata en cinta inclinada (cuña + inclinación clara + caminante)
+        art = `<path d="M10 66 L66 66 L66 47 Z" fill="${mut}" opacity="0.32"/>
+               <path d="M9 63 L64 47 L67 53 L12 69 Z" fill="${mut}"/>
+               <path d="M59 49 L64 24 L53 20" fill="none" stroke="${mut}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+               <rect x="47" y="15" width="12" height="6" rx="2.5" fill="${ac}"/>
+               <circle cx="36" cy="18" r="5.2" fill="${ink}"/>
+               <path d="M36 24 L32 39" stroke="${ink}" stroke-width="6.5" stroke-linecap="round"/>
+               <path d="M32 39 L22 54 M32 39 L44 48" fill="none" stroke="${ink}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+               <path d="M34 28 L46 31 M34 28 L22 35" stroke="${ac}" stroke-width="3.8" stroke-linecap="round"/>
+               <path d="M11 45 L21 42 M18 39 L21 42 L18 46" fill="none" stroke="${ac}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+      } else if (name.includes('caminata') && name.includes('exterior')) {
+        // Caminata rápida cuesta arriba al aire libre
+        art = `<path d="M6 68 L74 48 L74 70 L6 70 Z" fill="${mut}" opacity="0.38"/>
+               <line x1="6" y1="68" x2="74" y2="48" stroke="${mut}" stroke-width="3.4" stroke-linecap="round"/>
+               <circle cx="62" cy="16" r="6" fill="${ac}" opacity="0.28"/>
+               <circle cx="62" cy="16" r="3.4" fill="${ac}"/>
+               <circle cx="37" cy="20" r="5.2" fill="${ink}"/>
+               <path d="M36 26 L33 41" stroke="${ink}" stroke-width="6.4" stroke-linecap="round"/>
+               <path d="M33 41 L22 59 M33 41 L46 53" stroke="${ink}" stroke-width="4.4" stroke-linecap="round"/>
+               <path d="M35 30 L47 33 M35 30 L23 36" stroke="${ac}" stroke-width="3.8" stroke-linecap="round"/>
+               <path d="M12 43 L22 40 M19 37 L22 40 L19 44" fill="none" stroke="${ac}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
       } else if (isCardio) {
+        // Correr / trote continuo / intervalos caminar + trote
         art = `${floor}
-               <circle cx="48" cy="16" r="5.5" fill="${ink}"/>
-               <path d="M44 22 L35 39" stroke="${ink}" stroke-width="6.5" stroke-linecap="round"/>
-               <path d="M35 39 L20 55 L16 67 M35 39 L50 48 L44 66" fill="none" stroke="${ink}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+               <circle cx="48" cy="16" r="5.4" fill="${ink}"/>
+               <path d="M44 22 L35 39" stroke="${ink}" stroke-width="6.6" stroke-linecap="round"/>
+               <path d="M35 39 L20 55 L15 67 M35 39 L50 48 L44 66" fill="none" stroke="${ink}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
                <path d="M40 27 L58 29 M40 27 L22 33" stroke="${ac}" stroke-width="4" stroke-linecap="round"/>
-               <path d="M8 26 L18 26 M6 34 L16 34" stroke="${ac}" stroke-width="2.5" stroke-linecap="round"/>`;
+               <path d="M7 25 L19 25 M5 33 L16 33 M9 41 L17 41" stroke="${ac}" stroke-width="2.4" stroke-linecap="round"/>`;
 
       // ---- PECHO ----
       } else if (name.includes('cruces')) {
@@ -4349,6 +4355,18 @@
                <path d="M47 40 L24 49" stroke="${ac}" stroke-width="5.2" stroke-linecap="round"/>
                <line x1="24" y1="49" x2="12" y2="61" stroke="${cable}" stroke-width="2.4" stroke-dasharray="3,2"/>
                <path d="M31 32 L18 39 M21 34 L18 39 L24 41" fill="none" stroke="${ac}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+      } else if (name.includes('abduc') && equip === 'Máquina') {
+        // Máquina de abductores sentado: rodillas empujando cojines hacia fuera
+        art = `${floor}
+               <rect x="28" y="13" width="24" height="30" rx="5" fill="${mut}" opacity="0.55"/>
+               <rect x="22" y="42" width="36" height="6" rx="2.5" fill="${mut}"/>
+               <path d="M40 48 L40 69" stroke="${mut}" stroke-width="4.5"/>
+               <circle cx="40" cy="21" r="5" fill="${ink}"/>
+               <path d="M34 29 L46 29 L45 43 L35 43 Z" fill="${ink}"/>
+               <path d="M35 43 L20 53 L19 67 M45 43 L60 53 L61 67" fill="none" stroke="${ink}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+               <rect x="13" y="45" width="6" height="14" rx="2.5" fill="${ac}"/>
+               <rect x="61" y="45" width="6" height="14" rx="2.5" fill="${ac}"/>
+               <path d="M12 37 L5 37 M9 33 L5 37 L9 41 M68 37 L75 37 M71 33 L75 37 L71 41" fill="none" stroke="${ac}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`;
       } else if (name.includes('abduc') || name.includes('monster walk')) {
         art = `${floor}
                <circle cx="40" cy="16" r="5.2" fill="${ink}"/>
@@ -4379,6 +4397,16 @@
                <path d="M27 42 L45 49 L43 68" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
                <path d="M38 28 L51 31" stroke="${ink}" stroke-width="4.2" stroke-linecap="round"/>
                <rect x="49" y="24" width="10" height="13" rx="3" fill="${ac}"/>`;
+      } else if (name.includes('hack')) {
+        // Sentadilla Hack en máquina inclinada
+        art = `${floor}
+               <line x1="12" y1="68" x2="36" y2="12" stroke="${mut}" stroke-width="4.5" stroke-linecap="round"/>
+               <rect x="19" y="25" width="7" height="24" rx="2.5" transform="rotate(22 22 37)" fill="${mut}"/>
+               <circle cx="31" cy="21" r="5" fill="${ink}"/>
+               <path d="M29 28 L24 44" stroke="${ink}" stroke-width="6.8" stroke-linecap="round"/>
+               <path d="M24 44 L45 49 L49 67" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+               <rect x="44" y="61" width="17" height="5" rx="2" fill="${ac}"/>
+               <path d="M56 44 L50 26 M48 31 L50 25 L55 29" fill="none" stroke="${ac}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
       } else if (name.includes('sentadilla')) {
         art = `${floor}
                <circle cx="45" cy="15" r="5.2" fill="${ink}"/>
@@ -4396,21 +4424,25 @@
                <path d="M51 56 Q62 52 65 44" fill="none" stroke="${ac}" stroke-width="2.4" stroke-linecap="round"/>
                <path d="M61 46 L65 43 L68 47" fill="none" stroke="${ac}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`;
       } else if (name.includes('curl femoral')) {
+        // Máquina curl femoral tumbado boca abajo + rodillo en tobillos + flecha curva
         art = `${floor}
-               <rect x="12" y="39" width="49" height="6" rx="3" fill="${mut}"/>
-               <path d="M19 45 L19 68 M54 45 L54 68" stroke="${mut}" stroke-width="4" stroke-linecap="round"/>
-               <circle cx="19" cy="30" r="5" fill="${ink}"/>
-               <path d="M24 35 L48 35" stroke="${ink}" stroke-width="6.8" stroke-linecap="round"/>
-               <path d="M48 35 L62 20" stroke="${ac}" stroke-width="5" stroke-linecap="round"/>
-               <circle cx="64" cy="18" r="4.8" fill="${ac}"/>`;
+               <rect x="10" y="42" width="52" height="6" rx="3" fill="${mut}"/>
+               <path d="M17 48 L17 68 M54 48 L54 68" stroke="${mut}" stroke-width="4" stroke-linecap="round"/>
+               <circle cx="17" cy="33" r="5" fill="${ink}"/>
+               <path d="M22 38 L46 38" stroke="${ink}" stroke-width="6.8" stroke-linecap="round"/>
+               <line x1="46" y1="38" x2="66" y2="38" stroke="${mut}" stroke-width="3.6" stroke-dasharray="3,2.5" stroke-linecap="round"/>
+               <path d="M46 38 L58 19" stroke="${ac}" stroke-width="5" stroke-linecap="round"/>
+               <circle cx="61" cy="18" r="4.8" fill="${ac}"/>
+               <path d="M70 35 Q70 21 63 15 M67 15 L62 15 L64 20" fill="none" stroke="${ac}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
       } else if (name.includes('gemelo') || name.includes('talon')) {
-        art = `<rect x="8" y="61" width="38" height="7" rx="2.5" fill="${mut}"/>
-               <circle cx="33" cy="14" r="5" fill="${ink}"/>
-               <path d="M33 21 L33 38" stroke="${ink}" stroke-width="6.8" stroke-linecap="round"/>
-               <path d="M33 38 L36 53 L38 61" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-               <path d="M28 53 L38 61 L50 61" fill="none" stroke="${ac}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-               <line x1="20" y1="54" x2="36" y2="54" stroke="${mut}" stroke-width="1.8" stroke-dasharray="2.5,2.5"/>
-               <path d="M64 56 L64 31 M57 38 L64 31 L71 38" fill="none" stroke="${ac}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+        // Elevación de talones sobre escalón: posición plana punteada + talón elevado + flecha arriba
+        art = `<rect x="6" y="61" width="38" height="8" rx="2.5" fill="${mut}"/>
+               <circle cx="32" cy="14" r="5" fill="${ink}"/>
+               <path d="M32 21 L32 39" stroke="${ink}" stroke-width="6.8" stroke-linecap="round"/>
+               <path d="M32 39 L35 53 L41 60" fill="none" stroke="${ink}" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+               <line x1="25" y1="60" x2="46" y2="60" stroke="${mut}" stroke-width="2.5" stroke-dasharray="3,2.5" stroke-linecap="round"/>
+               <path d="M33 49 L41 60 L50 60" fill="none" stroke="${ac}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+               <path d="M62 58 L62 31 M55 38 L62 31 L69 38" fill="none" stroke="${ac}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
       // ---- HOMBROS ----
       } else if (name.includes('pájaro')) {
@@ -4526,37 +4558,39 @@
 
       // ---- CORE ----
       } else if (name.includes('elevación de piernas')) {
-        art = `${floor}
-               <circle cx="15" cy="56" r="5" fill="${ink}"/>
-               <path d="M21 61 L42 61" stroke="${ink}" stroke-width="7.2" stroke-linecap="round"/>
-               <path d="M23 64 L36 66" stroke="${mut}" stroke-width="3.2" stroke-linecap="round"/>
-               <path d="M42 61 L60 22" stroke="${ac}" stroke-width="5.8" stroke-linecap="round"/>
-               <path d="M60 22 L68 19" stroke="${ac}" stroke-width="4" stroke-linecap="round"/>
-               <path d="M64 56 Q71 40 66 30" fill="none" stroke="${ac}" stroke-width="2.5" stroke-linecap="round"/>
-               <path d="M62 34 L66 29 L71 33" fill="none" stroke="${ac}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+        // Esterilla + espalda/cabeza apoyada + brazos planos + piernas iniciales punteadas + subida con flecha
+        art = `${mat}
+               <circle cx="14" cy="56" r="5" fill="${ink}"/>
+               <path d="M20 61 L42 61" stroke="${ink}" stroke-width="6.8" stroke-linecap="round"/>
+               <line x1="42" y1="61" x2="69" y2="61" stroke="${mut}" stroke-width="3.4" stroke-dasharray="3.5,2.8" stroke-linecap="round"/>
+               <path d="M42 61 L60 21" stroke="${ac}" stroke-width="5.6" stroke-linecap="round"/>
+               <path d="M60 21 L68 18" stroke="${ac}" stroke-width="4" stroke-linecap="round"/>
+               <path d="M67 54 Q73 39 67 27" fill="none" stroke="${ac}" stroke-width="2.5" stroke-linecap="round"/>
+               <path d="M63 31 L67 26 L72 30" fill="none" stroke="${ac}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
       } else if (name.includes('dead bug')) {
-        art = `${floor}
-               <circle cx="24" cy="56" r="5" fill="${ink}"/>
-               <path d="M30 61 L47 61" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>
-               <path d="M32 58 L12 43" stroke="${ac}" stroke-width="4" stroke-linecap="round"/>
-               <path d="M34 57 L36 34" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>
-               <path d="M47 60 L50 40 L63 40" fill="none" stroke="${ink}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-               <path d="M47 61 L71 54" stroke="${ac}" stroke-width="4.8" stroke-linecap="round"/>`;
+        art = `${mat}
+               <circle cx="20" cy="56" r="5" fill="${ink}"/>
+               <path d="M26 61 L45 61" stroke="${ink}" stroke-width="6.8" stroke-linecap="round"/>
+               <path d="M28 58 L10 43" stroke="${ac}" stroke-width="4" stroke-linecap="round"/>
+               <path d="M30 57 L32 33" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>
+               <path d="M45 60 L48 39 L61 39" fill="none" stroke="${ink}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+               <path d="M45 61 L69 52" stroke="${ac}" stroke-width="4.8" stroke-linecap="round"/>
+               <path d="M10 38 L10 49 M7 45 L10 49 L13 45 M70 43 L70 54 M67 50 L70 54 L73 50" fill="none" stroke="${ac}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
       } else if (name.includes('russian twist')) {
-        art = `${floor}
+        art = `${mat}
                <circle cx="27" cy="26" r="5" fill="${ink}"/>
                <path d="M30 34 L39 58 L58 45 L66 58" fill="none" stroke="${ink}" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
                <circle cx="49" cy="36" r="5.2" fill="${ac}"/>
                <path d="M39 24 Q49 18 59 24" fill="none" stroke="${ac}" stroke-width="2.4" stroke-linecap="round"/>
                <path d="M43 20 L38 24 L43 28 M55 20 L60 24 L55 28" fill="none" stroke="${ac}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
       } else if (name.includes('plancha')) {
-        art = `${floor}
-               <circle cx="62" cy="43" r="5.2" fill="${ink}"/>
-               <path d="M57 48 L14 59" stroke="${ink}" stroke-width="7.2" stroke-linecap="round"/>
-               <path d="M53 51 L53 67 L63 67" fill="none" stroke="${ac}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-               <path d="M14 59 L14 67" stroke="${ink}" stroke-width="4.6" stroke-linecap="round"/>`;
+        art = `${mat}
+               <circle cx="62" cy="41" r="5.2" fill="${ink}"/>
+               <path d="M57 46 L14 57" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>
+               <path d="M53 49 L53 64 L63 64" fill="none" stroke="${ac}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+               <path d="M14 57 L14 64" stroke="${ink}" stroke-width="4.6" stroke-linecap="round"/>`;
       } else if (name.includes('pallof') || name.includes('rotación')) {
-        // Torre lateral a la altura del pecho + cable recto + brazos extendidos
+        // Torre/anclaje lateral a la altura del pecho + cable/banda recto + brazos extendidos
         art = `${floor}
                <rect x="66" y="10" width="6" height="60" rx="2" fill="${mut}"/>
                <circle cx="65" cy="35" r="3.6" fill="${ac}"/>
@@ -4567,21 +4601,32 @@
                <path d="M28 33 L42 35" stroke="${ac}" stroke-width="4.6" stroke-linecap="round"/>
                <circle cx="43" cy="35" r="3.4" fill="${ac}"/>
                <path d="M20 53 L12 53 M16 49 L12 53 L16 57 M45 25 L54 25 M50 21 L54 25 L50 29" fill="none" stroke="${ac}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`;
-      } else if (name.includes('crunch') && (isPolea || name.includes('rodillas'))) {
-        // Torre de polea alta derecha + cuerda tras la cabeza + persona arrodillada
+      } else if (name.includes('abdominales en máquina') || (name.includes('crunch') && equip === 'Máquina')) {
+        // Máquina abdominal sentado: respaldo + rodillo pectoral + curva hacia delante
         art = `${floor}
+               <rect x="16" y="18" width="7" height="36" rx="3" fill="${mut}"/>
+               <rect x="16" y="48" width="26" height="6" rx="2.5" fill="${mut}"/>
+               <path d="M28 54 L28 69" stroke="${mut}" stroke-width="4.2"/>
+               <circle cx="33" cy="24" r="5" fill="${ink}"/>
+               <path d="M31 31 Q29 41 32 48 L47 50 L50 67" fill="none" stroke="${ink}" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+               <path d="M34 33 L47 36" stroke="${ac}" stroke-width="4.4" stroke-linecap="round"/>
+               <circle cx="48" cy="36" r="4.2" fill="${ac}"/>
+               <path d="M51 20 Q60 28 58 40 M54 37 L58 41 L62 36" fill="none" stroke="${ac}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+      } else if (name.includes('crunch') && isBand) {
+        // Anclaje alto de puerta + goma verde + persona arrodillada en esterilla
+        art = `${mat}
                <rect x="66" y="10" width="6" height="60" rx="2" fill="${mut}"/>
                <circle cx="65" cy="16" r="3.6" fill="${ac}"/>
-               <line x1="63" y1="18" x2="40" y2="33" stroke="${cable}" stroke-width="2.6"/>
-               <circle cx="34" cy="34" r="5" fill="${ink}"/>
-               <path d="M31 40 C26 48 25 56 30 62 L44 67" fill="none" stroke="${ink}" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
-               <path d="M34 39 L40 33" stroke="${ac}" stroke-width="4" stroke-linecap="round"/>
-               <path d="M18 35 Q16 48 23 55 M19 52 L24 56 L26 50" fill="none" stroke="${ac}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+               <line x1="63" y1="18" x2="39" y2="33" stroke="${cable}" stroke-width="2.8"/>
+               <circle cx="33" cy="33" r="5" fill="${ink}"/>
+               <path d="M31 39 C26 47 25 55 30 61 L44 65" fill="none" stroke="${ink}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+               <path d="M34 38 L40 32" stroke="${ac}" stroke-width="4" stroke-linecap="round"/>
+               <path d="M18 34 Q16 47 23 54 M19 51 L24 55 L26 49" fill="none" stroke="${ac}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
       } else if (muscle === 'Core' || name.includes('crunch') || name.includes('abdominal')) {
-        art = `${floor}
+        art = `${mat}
                <circle cx="19" cy="38" r="5" fill="${ink}"/>
-               <path d="M22 44 C27 56 34 61 45 61" fill="none" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>
-               <path d="M45 61 L57 44 L66 66" fill="none" stroke="${ink}" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+               <path d="M22 44 C27 55 34 60 45 60" fill="none" stroke="${ink}" stroke-width="6.8" stroke-linecap="round"/>
+               <path d="M45 60 L57 43 L66 64" fill="none" stroke="${ink}" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
                <path d="M27 42 L40 35" stroke="${ink}" stroke-width="3.8" stroke-linecap="round"/>
                <path d="M30 28 Q40 24 45 34" fill="none" stroke="${ac}" stroke-width="2.6" stroke-linecap="round"/>
                <path d="M40 31 L45 35 L48 29" fill="none" stroke="${ac}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`;
