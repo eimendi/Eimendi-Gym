@@ -1525,6 +1525,116 @@
       color: #fbbf24;
     }
 
+    /* CALENDARIO VISUAL MENSUAL */
+    .cal-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    .cal-dow {
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--text-dim);
+      padding: 4px 0;
+      text-transform: uppercase;
+    }
+
+    .cal-cell {
+      aspect-ratio: 1 / 0.92;
+      min-height: 44px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: all 0.12s;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-main);
+      position: relative;
+      font-family: var(--font-mono);
+    }
+
+    .cal-cell:hover {
+      border-color: var(--accent-border);
+    }
+
+    .cal-cell.other-month {
+      opacity: 0.28;
+    }
+
+    .cal-cell.done-gym {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(16, 185, 129, 0.6);
+      color: #34d399;
+    }
+
+    html.light .cal-cell.done-gym {
+      color: #065f46;
+      background: rgba(16, 185, 129, 0.18);
+    }
+
+    .cal-cell.is-today {
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-dim);
+    }
+
+    .cal-cell.is-selected {
+      box-shadow: 0 0 0 2px #38bdf8;
+    }
+
+    .cal-dots {
+      display: flex;
+      gap: 3px;
+      align-items: center;
+      justify-content: center;
+      min-height: 6px;
+    }
+
+    .cal-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+    }
+
+    .cal-dot-plan { background: #f97316; }
+    .cal-dot-gym { background: #10b981; }
+    .cal-dot-w { background: #06b6d4; }
+    .cal-dot-run { background: #ec4899; }
+
+    .run-alert-box {
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.12), rgba(6, 182, 212, 0.08));
+      border: 1px solid rgba(236, 72, 153, 0.45);
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .sync-status-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-top: 10px;
+    }
+
     @media (max-width: 600px) {
       .hide-xs {
         display: none;
@@ -1597,6 +1707,9 @@
         </span>
         <button class="btn btn-primary btn-sm" onclick="openWeightModal()" title="Registrar mi peso hoy"
           style="padding:4px 10px; font-size:0.72rem;">+ Pesarme</button>
+        <span class="pill pill-clickable" id="meta-streak-pill" onclick="jumpToCalendar()" title="Ver calendario mensual y racha">
+          🔥 <strong id="meta-streak-text">0 sem</strong>
+        </span>
         <span class="pill pill-success" id="meta-week-progress">
           ✅ 0/0 esta semana
         </span>
@@ -1633,6 +1746,9 @@
           </div>
         </div>
       </div>
+
+      <!-- Banner inteligente de conexión con Eimendi Running -->
+      <div id="running-alert-banner" class="run-alert-box" style="display:none;"></div>
 
       <!-- Banner de sugerencia si algún ejercicio lleva ~1 mes con el mismo peso -->
       <div id="stalled-banner" class="card" style="display:none; margin-bottom:14px; border-color:rgba(245,158,11,0.55); background:linear-gradient(135deg, rgba(245,158,11,0.13), var(--bg-card));"></div>
@@ -1738,10 +1854,9 @@
           <p class="section-sub">Visualiza cómo cambia tu peso corporal y cómo progresas en kilos y repeticiones.</p>
         </div>
         <div class="segmented">
-          <button class="segmented-btn active" id="evo-btn-weight" onclick="switchEvoSubtab('weight')">⚖️ Peso
-            corporal</button>
-          <button class="segmented-btn" id="evo-btn-exercise" onclick="switchEvoSubtab('exercise')">💪 Por
-            ejercicio</button>
+          <button class="segmented-btn active" id="evo-btn-weight" onclick="switchEvoSubtab('weight')">⚖️ Peso</button>
+          <button class="segmented-btn" id="evo-btn-measures" onclick="switchEvoSubtab('measures')">📏 Medidas</button>
+          <button class="segmented-btn" id="evo-btn-exercise" onclick="switchEvoSubtab('exercise')">💪 Ejercicios</button>
         </div>
       </div>
 
@@ -1773,6 +1888,36 @@
         <div class="card">
           <div style="font-weight:800; font-size:0.92rem; margin-bottom:10px;">Historial de pesajes</div>
           <div class="data-table-wrap" id="weight-history-table"></div>
+        </div>
+      </div>
+
+      <!-- SUBPESTAÑA: MEDIDAS CORPORALES -->
+      <div id="evo-panel-measures" style="display:none;">
+        <div class="stats-grid" id="measures-stats-grid"></div>
+
+        <div class="card" style="margin-bottom:14px;">
+          <div class="section-header" style="margin-bottom:10px;">
+            <div>
+              <div style="font-weight:800; font-size:0.95rem;">Gráfico de evolución de medidas</div>
+              <div style="font-size:0.74rem; color:var(--text-muted);">Ideal cuando tonificas y cambia la forma aunque la báscula apenas varíe</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openMeasurementsModal()">+ Registrar medidas</button>
+          </div>
+          <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <div class="chip-scroll" id="meas-metric-chips"></div>
+            <div class="segmented" id="meas-range-switch">
+              <button class="segmented-btn active" data-r="all" onclick="switchMeasRange('all')">Todo</button>
+              <button class="segmented-btn" data-r="365" onclick="switchMeasRange('365')">1 año</button>
+              <button class="segmented-btn" data-r="180" onclick="switchMeasRange('180')">6m</button>
+              <button class="segmented-btn" data-r="90" onclick="switchMeasRange('90')">3m</button>
+            </div>
+          </div>
+          <div class="chart-box" id="measures-chart-container"></div>
+        </div>
+
+        <div class="card">
+          <div style="font-weight:800; font-size:0.92rem; margin-bottom:10px;">Historial de medidas corporales</div>
+          <div class="data-table-wrap" id="measures-history-table"></div>
         </div>
       </div>
 
@@ -1849,8 +1994,53 @@
     <section id="tab-history" style="display:none;">
       <div class="section-header">
         <div>
-          <h2 class="section-title">Historial de Entrenamientos y Datos</h2>
-          <p class="section-sub">Consulta tus sesiones realizadas y guarda copias de seguridad de tu progreso.</p>
+          <h2 class="section-title">Calendario, Historial y Sincronización</h2>
+          <p class="section-sub">Tu racha mensual, conexión con Eimendi Running, copias automáticas y nube.</p>
+        </div>
+      </div>
+
+      <!-- CALENDARIO VISUAL MENSUAL Y RACHA -->
+      <div class="card" id="calendar-section-card" style="margin-bottom:14px;">
+        <div class="stats-grid" id="cal-streak-kpis" style="margin-bottom:12px;"></div>
+        <div class="cal-header-row">
+          <div style="font-weight:900; font-size:1rem;" id="cal-month-title">Enero 2027</div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-secondary btn-sm" onclick="shiftCalendarMonth(-1)">◀</button>
+            <button class="btn btn-secondary btn-sm" onclick="jumpCalendarToday()">Hoy</button>
+            <button class="btn btn-secondary btn-sm" onclick="shiftCalendarMonth(1)">▶</button>
+          </div>
+        </div>
+        <div class="cal-grid" id="monthly-calendar-grid"></div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; font-size:0.7rem; color:var(--text-muted); margin-top:10px;">
+          <span><span class="cal-dot cal-dot-gym" style="display:inline-block; vertical-align:middle; margin-right:3px;"></span> Gym hecho</span>
+          <span><span class="cal-dot cal-dot-plan" style="display:inline-block; vertical-align:middle; margin-right:3px;"></span> Planificado</span>
+          <span><span class="cal-dot cal-dot-w" style="display:inline-block; vertical-align:middle; margin-right:3px;"></span> Peso / medida</span>
+          <span><span class="cal-dot cal-dot-run" style="display:inline-block; vertical-align:middle; margin-right:3px;"></span> Eimendi Running</span>
+        </div>
+        <div id="cal-day-detail" style="margin-top:10px;"></div>
+      </div>
+
+      <!-- CONEXIÓN CON EIMENDI RUNNING -->
+      <div class="card" style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <div>
+            <div style="font-weight:800; font-size:0.95rem;">🏃 Conexión con Eimendi Running</div>
+            <div style="font-size:0.74rem; color:var(--text-muted);">Detecta automáticamente tus sesiones de carrera en el mismo navegador/móvil y te avisa para no sobrecargar piernas.</div>
+          </div>
+          <a href="https://eimendi.github.io/eimendi-running/" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="text-decoration:none;">Abrir Running ↗</a>
+        </div>
+        <div id="running-sync-status"></div>
+        <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-subtle);">
+          <label class="form-label" style="font-size:0.76rem; color:var(--text-muted);">O indica manualmente qué días corres (si usas Running en otro navegador o app):</label>
+          <div class="days-toggle-grid" id="manual-run-days-grid">
+            <button type="button" class="day-toggle-btn" data-rday="0" onclick="toggleManualRunDay(0)">Lun</button>
+            <button type="button" class="day-toggle-btn" data-rday="1" onclick="toggleManualRunDay(1)">Mar</button>
+            <button type="button" class="day-toggle-btn" data-rday="2" onclick="toggleManualRunDay(2)">Mié</button>
+            <button type="button" class="day-toggle-btn" data-rday="3" onclick="toggleManualRunDay(3)">Jue</button>
+            <button type="button" class="day-toggle-btn" data-rday="4" onclick="toggleManualRunDay(4)">Vie</button>
+            <button type="button" class="day-toggle-btn" data-rday="5" onclick="toggleManualRunDay(5)">Sáb</button>
+            <button type="button" class="day-toggle-btn" data-rday="6" onclick="toggleManualRunDay(6)">Dom</button>
+          </div>
         </div>
       </div>
 
@@ -1859,19 +2049,52 @@
         <div id="workouts-history-list"></div>
       </div>
 
+      <!-- COPIA AUTOMÁTICA & SINCRONIZACIÓN EN LA NUBE -->
       <div class="card">
-        <div style="font-weight:800; font-size:0.95rem; margin-bottom:6px;">Copia de seguridad y configuración</div>
-        <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:12px;">
-          Todos tus datos se guardan localmente en este dispositivo (100% privado y offline). Puedes exportar una copia
-          en JSON para guardarla o pasarla a otro móvil.
+        <div style="font-weight:800; font-size:0.95rem; margin-bottom:6px;">☁️ Copia automática y sincronización en la nube</div>
+        <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px;">
+          Todos tus datos se guardan localmente en privado. Además, la app guarda <strong>3 copias automáticas internas</strong> tras cada entreno o pesaje, y puedes sincronizar en la nube usando tu propio <strong>GitHub Gist privado</strong> (100% gratis y privado en tu cuenta) o mediante código portátil.
         </p>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-secondary btn-sm" onclick="exportBackupJSON()">⬇️ Exportar copia (JSON)</button>
+        <div id="backup-reminder-banner" style="display:none; margin-bottom:10px; padding:9px 12px; border-radius:9px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.45); font-size:0.78rem; font-weight:700;"></div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <button class="btn btn-secondary btn-sm" onclick="exportBackupJSON()">⬇️ Descargar JSON</button>
           <label class="btn btn-secondary btn-sm" style="margin:0;">
-            ⬆️ Importar copia
+            ⬆️ Importar JSON
             <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)">
           </label>
-          <button class="btn btn-danger btn-sm" onclick="confirmResetApp()">🗑️ Borrar todo y reiniciar</button>
+          <button class="btn btn-secondary btn-sm" onclick="copySyncCode()">📋 Copiar código</button>
+          <button class="btn btn-secondary btn-sm" onclick="openPasteCodeModal()">📥 Pegar código</button>
+          <button class="btn btn-danger btn-sm" onclick="confirmResetApp()">🗑️ Borrar todo</button>
+        </div>
+
+        <!-- Auto-copias locales -->
+        <div class="sync-status-box">
+          <div style="font-size:0.78rem; font-weight:800; margin-bottom:6px;">🕒 Copias automáticas guardadas en este dispositivo</div>
+          <div id="auto-snapshots-list" style="font-size:0.74rem; color:var(--text-muted);"></div>
+        </div>
+
+        <!-- Sincronización nube opcional con GitHub Gist privado -->
+        <div class="sync-status-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+            <strong style="font-size:0.8rem;">☁️ Nube privada (GitHub Gist)</strong>
+            <span class="pill" id="cloud-status-pill">No configurada</span>
+          </div>
+          <p style="font-size:0.72rem; color:var(--text-muted); margin-bottom:8px;">
+            Pega un token personal de GitHub con permiso <code>gist</code> (se guarda solo en este dispositivo). Tus datos se subirán a un Gist <strong>secreto</strong> en tu propia cuenta de GitHub.
+          </p>
+          <div class="form-grid-2" style="margin-bottom:8px;">
+            <input type="password" id="cloud-gh-token" class="form-control" placeholder="Token GitHub (permiso gist)" style="padding:7px 10px; font-size:0.78rem;">
+            <input type="text" id="cloud-gist-id" class="form-control" placeholder="ID Gist (opcional, se crea solo)" style="padding:7px 10px; font-size:0.78rem; font-family:var(--font-mono);">
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="cloudSaveSettingsAndPush()">☁️↑ Guardar y Subir</button>
+            <button class="btn btn-secondary btn-sm" onclick="cloudPullFromGist()">☁️↓ Descargar de nube</button>
+            <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.74rem; color:var(--text-muted); cursor:pointer;">
+              <input type="checkbox" id="cloud-auto-sync" onchange="toggleCloudAutoSync(this.checked)">
+              Auto-subir al guardar cambios
+            </label>
+          </div>
         </div>
       </div>
     </section>
@@ -2397,6 +2620,76 @@
     </div>
   </div>
 
+  <!-- MODAL 11: REGISTRAR MEDIDAS CORPORALES -->
+  <div id="modal-measurements" class="modal-overlay">
+    <div class="modal-box" style="max-width:480px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">📏 Registrar medidas corporales</h3>
+          <p class="modal-sub">Rellena solo las medidas que hayas tomado hoy (todas son opcionales).</p>
+        </div>
+        <button class="btn-icon" onclick="closeModal('modal-measurements')">✕</button>
+      </div>
+      <div id="meas-error" class="error-banner"></div>
+      <div class="form-group">
+        <label class="form-label">Fecha<span class="req">*</span></label>
+        <input type="date" id="meas-date" class="form-control" style="font-family:var(--font-mono);">
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Cintura (cm)</label>
+          <input type="number" id="meas-waist" class="form-control" step="0.1" min="30" max="200" placeholder="Ej. 74.5">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cadera (cm)</label>
+          <input type="number" id="meas-hip" class="form-control" step="0.1" min="40" max="220" placeholder="Ej. 96.0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Muslo (cm)</label>
+          <input type="number" id="meas-thigh" class="form-control" step="0.1" min="25" max="120" placeholder="Ej. 55.0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Brazo / Bíceps (cm)</label>
+          <input type="number" id="meas-arm" class="form-control" step="0.1" min="15" max="70" placeholder="Ej. 29.5">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Pecho (cm)</label>
+          <input type="number" id="meas-chest" class="form-control" step="0.1" min="40" max="200" placeholder="Ej. 90.0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gemelo (cm)</label>
+          <input type="number" id="meas-calf" class="form-control" step="0.1" min="18" max="70" placeholder="Ej. 35.5">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">% Grasa corporal <span style="color:var(--text-dim); font-weight:400;">(opcional)</span></label>
+        <input type="number" id="meas-bodyfat" class="form-control" step="0.1" min="4" max="65" placeholder="Ej. 22.4">
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-secondary" onclick="closeModal('modal-measurements')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveMeasurementsLog()">Guardar medidas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 12: PEGAR CÓDIGO DE COPIA -->
+  <div id="modal-paste-code" class="modal-overlay">
+    <div class="modal-box" style="max-width:480px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">📥 Importar código de copia</h3>
+          <p class="modal-sub">Pega el código generado en tu otro móvil o guardado en tus notas.</p>
+        </div>
+        <button class="btn-icon" onclick="closeModal('modal-paste-code')">✕</button>
+      </div>
+      <textarea id="paste-code-input" class="form-control" rows="5" placeholder="Pega aquí el código de Eimendi Gym..." style="font-family:var(--font-mono); font-size:0.74rem; margin-bottom:12px;"></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-secondary" onclick="closeModal('modal-paste-code')">Cancelar</button>
+        <button class="btn btn-primary" onclick="importSyncCode()">Restaurar datos</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL 10: VISTA AMPLIADA DEL EJERCICIO -->
   <div id="modal-ex-preview" class="modal-overlay">
     <div class="modal-box" style="max-width:360px; text-align:center;">
@@ -2449,6 +2742,16 @@
     // CONSTANTES Y UTILIDADES DE FECHA LOCAL (SIN DESFASES UTC)
     // =========================================================================
     const DAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+    const MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    const MEAS_METRICS = [
+      { key: 'waist', label: 'Cintura', unit: 'cm', color: '#f97316', goodDir: 'down' },
+      { key: 'hip', label: 'Cadera', unit: 'cm', color: '#ec4899', goodDir: 'any' },
+      { key: 'thigh', label: 'Muslo', unit: 'cm', color: '#06b6d4', goodDir: 'any' },
+      { key: 'arm', label: 'Brazo', unit: 'cm', color: '#8b5cf6', goodDir: 'up' },
+      { key: 'chest', label: 'Pecho', unit: 'cm', color: '#3b82f6', goodDir: 'any' },
+      { key: 'calf', label: 'Gemelo', unit: 'cm', color: '#10b981', goodDir: 'any' },
+      { key: 'bodyfat', label: '% Grasa', unit: '%', color: '#ef4444', goodDir: 'down' }
+    ];
     const MUSCLE_GROUPS = [
       'Pecho',
       'Espalda',
@@ -2522,8 +2825,13 @@
       program: 'eimendi_gym_program',
       completedBlocks: 'eimendi_gym_completed_blocks',
       weightLog: 'eimendi_gym_weight_log',
+      measurements: 'eimendi_gym_measurements',
       exHistory: 'eimendi_gym_exercise_history',
       workoutsLog: 'eimendi_gym_workouts_log',
+      snapshots: 'eimendi_gym_auto_snapshots',
+      lastBackup: 'eimendi_gym_last_backup',
+      cloudConfig: 'eimendi_gym_cloud_config',
+      manualRunDays: 'eimendi_gym_manual_run_days',
       theme: 'eimendi_gym_theme'
     };
 
@@ -2788,10 +3096,20 @@
       completedBlocks: [],
       selectedWeekIdx: 0,
       weightRange: 'all',
+      measMetric: 'waist',
+      measRange: 'all',
       exRange: 'all',
       weightLog: [],
+      measurements: [],
       exerciseHistory: {},
       workoutsLog: [],
+      calYear: new Date().getFullYear(),
+      calMonth: new Date().getMonth(),
+      calSelectedDate: '',
+      snapshots: [],
+      lastBackupDate: '',
+      cloudConfig: { token: '', gistId: '', autoSync: false, lastSync: '' },
+      manualRunDays: [],
       // Onboarding temp selections
       obStep: 1,
       obDraft: { goal: '', level: '', location: '', gymType: '', homeGear: [], equip: '', count: 0, days: [] },
@@ -2834,11 +3152,26 @@
         if (cb) STATE.completedBlocks = JSON.parse(cb);
         const wl = localStorage.getItem(KEYS.weightLog);
         if (wl) STATE.weightLog = JSON.parse(wl);
+        const meas = localStorage.getItem(KEYS.measurements);
+        if (meas) STATE.measurements = JSON.parse(meas);
         const eh = localStorage.getItem(KEYS.exHistory);
         if (eh) STATE.exerciseHistory = JSON.parse(eh);
         const wlog = localStorage.getItem(KEYS.workoutsLog);
         if (wlog) STATE.workoutsLog = JSON.parse(wlog);
+        const snaps = localStorage.getItem(KEYS.snapshots);
+        if (snaps) STATE.snapshots = JSON.parse(snaps);
+        const lastB = localStorage.getItem(KEYS.lastBackup);
+        if (lastB) STATE.lastBackupDate = lastB;
+        const cc = localStorage.getItem(KEYS.cloudConfig);
+        if (cc) STATE.cloudConfig = Object.assign({ token: '', gistId: '', autoSync: false, lastSync: '' }, JSON.parse(cc));
+        const mrd = localStorage.getItem(KEYS.manualRunDays);
+        if (mrd) STATE.manualRunDays = JSON.parse(mrd);
       } catch (e) { }
+
+      const nowLocal = new Date();
+      STATE.calYear = nowLocal.getFullYear();
+      STATE.calMonth = nowLocal.getMonth();
+      STATE.calSelectedDate = formatLocalDate(nowLocal);
 
       // Migración automática si el usuario tenía el formato antiguo de 1 sola semana
       const hasOnboarded = !!localStorage.getItem(KEYS.onboarded);
@@ -2872,9 +3205,23 @@
       }
     }
     function saveCompletedBlocks() { localStorage.setItem(KEYS.completedBlocks, JSON.stringify(STATE.completedBlocks)); }
-    function saveWeightLog() { localStorage.setItem(KEYS.weightLog, JSON.stringify(STATE.weightLog)); }
+    function persistWeightLog() { localStorage.setItem(KEYS.weightLog, JSON.stringify(STATE.weightLog)); }
+    function persistMeasurements() { localStorage.setItem(KEYS.measurements, JSON.stringify(STATE.measurements)); }
     function saveExHistory() { localStorage.setItem(KEYS.exHistory, JSON.stringify(STATE.exerciseHistory)); }
     function saveWorkoutsLog() { localStorage.setItem(KEYS.workoutsLog, JSON.stringify(STATE.workoutsLog)); }
+    function persistSnapshots() {
+      try {
+        localStorage.setItem(KEYS.snapshots, JSON.stringify(STATE.snapshots));
+      } catch (e) {
+        if (STATE.snapshots.length > 1) {
+          STATE.snapshots = STATE.snapshots.slice(0, 1);
+          try { localStorage.setItem(KEYS.snapshots, JSON.stringify(STATE.snapshots)); } catch (_) { }
+        }
+      }
+    }
+    function persistLastBackup() { localStorage.setItem(KEYS.lastBackup, STATE.lastBackupDate || ''); }
+    function persistCloudConfig() { localStorage.setItem(KEYS.cloudConfig, JSON.stringify(STATE.cloudConfig)); }
+    function persistManualRunDays() { localStorage.setItem(KEYS.manualRunDays, JSON.stringify(STATE.manualRunDays)); }
 
     function getSelectedWeekObj() {
       const weeks = STATE.program?.weeks || [];
@@ -3616,7 +3963,7 @@
           weight: round1(weight),
           note: 'Peso inicial'
         }];
-        saveWeightLog();
+        persistWeightLog();
       } else {
         const latest = STATE.weightLog[STATE.weightLog.length - 1];
         if (!latest || Math.abs(latest.weight - weight) >= 0.05) {
@@ -3627,7 +3974,7 @@
             note: 'Actualizado desde Mi Plan'
           });
           STATE.weightLog.sort((a, b) => a.date.localeCompare(b.date));
-          saveWeightLog();
+          persistWeightLog();
         }
       }
 
@@ -3682,6 +4029,10 @@
       const trainDays = ((curW && curW.days) || []).filter(d => !d.isPrePlan && d.isTrainingDay);
       const doneDays = trainDays.filter(d => d.completed);
       document.getElementById('meta-week-progress').textContent = `✅ ${doneDays.length}/${trainDays.length} esta semana`;
+
+      const streak = calcWeeklyStreak();
+      const streakEl = document.getElementById('meta-streak-text');
+      if (streakEl) streakEl.textContent = `${streak.streakWeeks} sem`;
 
       const isDark = document.documentElement.classList.contains('dark');
       document.getElementById('btn-theme-toggle').textContent = isDark ? '☀️' : '🌙';
@@ -4247,6 +4598,7 @@
     function renderWeekView() {
       renderHeaderMeta();
       renderStalledBanner();
+      renderRunningAlertBanner();
       const weeks = STATE.program?.weeks || [];
       const curW = getSelectedWeekObj();
       const days = (curW && curW.days) || [];
@@ -4785,6 +5137,8 @@
         }
 
         closeModal('modal-session');
+        saveAutoSnapshot(`Entreno: ${data.title}`);
+        maybeCloudAutoPush();
         renderWeekView();
         if (STATE.activeTab === 'history') renderHistoryView();
 
@@ -5008,10 +5362,13 @@
     function switchEvoSubtab(sub) {
       STATE.evoSubtab = sub;
       document.getElementById('evo-btn-weight').classList.toggle('active', sub === 'weight');
+      document.getElementById('evo-btn-measures').classList.toggle('active', sub === 'measures');
       document.getElementById('evo-btn-exercise').classList.toggle('active', sub === 'exercise');
       document.getElementById('evo-panel-weight').style.display = sub === 'weight' ? 'block' : 'none';
+      document.getElementById('evo-panel-measures').style.display = sub === 'measures' ? 'block' : 'none';
       document.getElementById('evo-panel-exercise').style.display = sub === 'exercise' ? 'block' : 'none';
       if (sub === 'weight') renderWeightEvolution();
+      else if (sub === 'measures') renderMeasuresEvolution();
       else renderExerciseEvolution();
     }
 
@@ -5036,6 +5393,7 @@
       populateMuscleSelect('evo-muscle-filter', true);
       populateEvoExerciseSelect();
       if (STATE.evoSubtab === 'weight') renderWeightEvolution();
+      else if (STATE.evoSubtab === 'measures') renderMeasuresEvolution();
       else renderExerciseEvolution();
     }
 
@@ -5206,24 +5564,218 @@
       });
       STATE.weightLog.sort((a, b) => a.date.localeCompare(b.date));
       STATE.profile.currentWeight = STATE.weightLog[STATE.weightLog.length - 1].weight;
-      saveWeightLog();
+      persistWeightLog();
       saveProfile();
+      saveAutoSnapshot(`Peso: ${round1(val)} kg`);
+      maybeCloudAutoPush();
       closeModal('modal-weight');
       renderHeaderMeta();
       if (STATE.activeTab === 'week') renderWeekView();
       if (STATE.activeTab === 'evolution') renderWeightEvolution();
+      if (STATE.activeTab === 'history') renderHistoryView();
       showToast(`Pesaje registrado: ${round1(val)} kg`, 'success');
     }
 
     function deleteWeightEntry(id) {
       if (!confirm('¿Eliminar este pesaje del historial?')) return;
       STATE.weightLog = STATE.weightLog.filter(x => x.id !== id);
-      saveWeightLog();
+      persistWeightLog();
       const latest = getLatestWeight();
       STATE.profile.currentWeight = latest ? latest.weight : null;
       saveProfile();
       renderHeaderMeta();
       renderWeightEvolution();
+    }
+
+    // --- EVOLUCIÓN DE MEDIDAS CORPORALES ---
+    function setMeasMetric(m) {
+      STATE.measMetric = m;
+      renderMeasuresEvolution();
+    }
+
+    function switchMeasRange(r) {
+      STATE.measRange = r;
+      document.querySelectorAll('#meas-range-switch .segmented-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-r') === r);
+      });
+      renderMeasuresEvolution();
+    }
+
+    function openMeasurementsModal() {
+      document.getElementById('meas-error').style.display = 'none';
+      document.getElementById('meas-date').value = getTodayLocal();
+      const sorted = [...STATE.measurements].sort((a, b) => a.date.localeCompare(b.date));
+      const latest = sorted[sorted.length - 1] || {};
+      MEAS_METRICS.forEach(m => {
+        const el = document.getElementById(`meas-${m.key}`);
+        if (el) {
+          el.value = '';
+          const lastVal = sorted.slice().reverse().find(row => row[m.key] !== undefined && row[m.key] !== null)?.[m.key];
+          el.placeholder = lastVal !== undefined ? `Última: ${lastVal} ${m.unit}` : el.getAttribute('placeholder') || '';
+        }
+      });
+      void latest;
+      openModal('modal-measurements');
+    }
+
+    function saveMeasurementsLog() {
+      const err = document.getElementById('meas-error');
+      err.style.display = 'none';
+      const date = document.getElementById('meas-date').value;
+      if (!date) {
+        err.textContent = '⚠️ Selecciona la fecha.';
+        err.style.display = 'block';
+        return;
+      }
+
+      const entry = { id: 'm_' + Date.now(), date };
+      let filled = 0;
+      for (const m of MEAS_METRICS) {
+        const el = document.getElementById(`meas-${m.key}`);
+        const raw = (el ? el.value : '').trim();
+        if (!raw) continue;
+        const val = parseFloat(raw);
+        const min = parseFloat(el.min || '0');
+        const max = parseFloat(el.max || '999');
+        if (isNaN(val) || val < min || val > max) {
+          err.textContent = `⚠️ Valor no válido en ${m.label} (${min}-${max} ${m.unit}).`;
+          err.style.display = 'block';
+          return;
+        }
+        entry[m.key] = round1(val);
+        filled++;
+      }
+
+      if (filled === 0) {
+        err.textContent = '⚠️ Introduce al menos una medida corporal para guardar.';
+        err.style.display = 'block';
+        return;
+      }
+
+      STATE.measurements.push(entry);
+      STATE.measurements.sort((a, b) => a.date.localeCompare(b.date));
+      persistMeasurements();
+      saveAutoSnapshot(`Medidas corporales (${filled})`);
+      maybeCloudAutoPush();
+      closeModal('modal-measurements');
+      if (STATE.activeTab === 'evolution') renderMeasuresEvolution();
+      if (STATE.activeTab === 'history') renderHistoryView();
+      showToast(`📏 Medidas guardadas (${filled} dato${filled > 1 ? 's' : ''}).`, 'success');
+    }
+
+    function deleteMeasurementEntry(id) {
+      if (!confirm('¿Eliminar este registro de medidas?')) return;
+      STATE.measurements = STATE.measurements.filter(x => x.id !== id);
+      persistMeasurements();
+      renderMeasuresEvolution();
+      if (STATE.activeTab === 'history') renderHistoryView();
+    }
+
+    function renderMeasuresEvolution() {
+      const chipsEl = document.getElementById('meas-metric-chips');
+      const statsEl = document.getElementById('measures-stats-grid');
+      const chartEl = document.getElementById('measures-chart-container');
+      const tableEl = document.getElementById('measures-history-table');
+      if (!chipsEl || !statsEl || !chartEl || !tableEl) return;
+
+      const allSorted = [...STATE.measurements].sort((a, b) => a.date.localeCompare(b.date));
+      chipsEl.innerHTML = MEAS_METRICS.map(m => {
+        const cnt = allSorted.filter(r => r[m.key] !== undefined && r[m.key] !== null).length;
+        return `<button class="filter-chip ${STATE.measMetric === m.key ? 'active' : ''}" onclick="setMeasMetric('${m.key}')">${m.label}${cnt > 0 ? ` (${cnt})` : ''}</button>`;
+      }).join('');
+
+      const metric = MEAS_METRICS.find(m => m.key === STATE.measMetric) || MEAS_METRICS[0];
+      const filtered = filterByRangeDays(allSorted, STATE.measRange || 'all');
+      const metricRows = filtered.filter(r => r[metric.key] !== undefined && r[metric.key] !== null);
+
+      if (metricRows.length === 0) {
+        statsEl.innerHTML = `
+          <div class="stat-card">
+            <div class="stat-label">${metric.label}</div>
+            <div class="stat-value">-- ${metric.unit}</div>
+            <div class="stat-delta" style="color:var(--text-dim);">Sin registros en este rango</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total registros</div>
+            <div class="stat-value">${allSorted.length}</div>
+            <div class="stat-delta" style="color:var(--text-dim);">Todas las medidas</div>
+          </div>
+        `;
+        chartEl.innerHTML = `<div class="empty-state">Todavía no has registrado <strong>${metric.label}</strong> en este periodo.<br><button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="openMeasurementsModal()">+ Registrar medidas</button></div>`;
+      } else {
+        const first = metricRows[0][metric.key];
+        const last = metricRows[metricRows.length - 1][metric.key];
+        const diff = round1(last - first);
+        let diffColor = 'var(--text-main)';
+        if (diff !== 0) {
+          if (metric.goodDir === 'down') diffColor = diff < 0 ? 'var(--success)' : 'var(--warning)';
+          else if (metric.goodDir === 'up') diffColor = diff > 0 ? 'var(--success)' : 'var(--warning)';
+          else diffColor = 'var(--info)';
+        }
+        const minV = Math.min(...metricRows.map(r => r[metric.key]));
+        const maxV = Math.max(...metricRows.map(r => r[metric.key]));
+
+        statsEl.innerHTML = `
+          <div class="stat-card">
+            <div class="stat-label">${metric.label} inicial</div>
+            <div class="stat-value">${first} ${metric.unit}</div>
+            <div class="stat-delta" style="color:var(--text-dim);">${formatDisplayDate(metricRows[0].date)}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">${metric.label} actual</div>
+            <div class="stat-value" style="color:${metric.color};">${last} ${metric.unit}</div>
+            <div class="stat-delta" style="color:var(--text-dim);">${formatDisplayDate(metricRows[metricRows.length - 1].date)}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Cambio</div>
+            <div class="stat-value" style="color:${diffColor};">${diff > 0 ? '+' : ''}${diff} ${metric.unit}</div>
+            <div class="stat-delta" style="color:var(--text-dim);">Rango: ${minV} - ${maxV} ${metric.unit}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Mediciones</div>
+            <div class="stat-value">${metricRows.length}</div>
+            <div class="stat-delta" style="color:var(--text-dim);">${metric.label}</div>
+          </div>
+        `;
+
+        const points = metricRows.map(r => ({
+          date: r.date,
+          label: formatShortDate(r.date),
+          value: r[metric.key],
+          detail: `${metric.label}: ${r[metric.key]} ${metric.unit}`
+        }));
+        renderSvgLineChart('measures-chart-container', points, {
+          unit: metric.unit,
+          color: metric.color
+        });
+      }
+
+      if (allSorted.length === 0) {
+        tableEl.innerHTML = `<div class="empty-state">Aún no hay medidas guardadas.</div>`;
+        return;
+      }
+
+      const rev = [...filtered].reverse();
+      tableEl.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              ${MEAS_METRICS.map(m => `<th>${m.label}</th>`).join('')}
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rev.map(row => `
+              <tr>
+                <td>${getRealDayLabel(row.date)}</td>
+                ${MEAS_METRICS.map(m => `<td>${row[m.key] !== undefined && row[m.key] !== null ? `<strong>${row[m.key]}</strong> <span style="font-size:0.68rem; color:var(--text-dim);">${m.unit}</span>` : '<span style="color:var(--text-dim);">—</span>'}</td>`).join('')}
+                <td style="text-align:right;"><button class="btn-ghost btn-sm" onclick="deleteMeasurementEntry('${row.id}')" title="Borrar">🗑</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
     }
 
     // --- EVOLUCIÓN POR EJERCICIO ---
@@ -5586,9 +6138,712 @@
     }
 
     // =========================================================================
-    // PESTAÑA 4: HISTORIAL & BACKUP
+    // CONEXIÓN CON EIMENDI RUNNING
     // =========================================================================
+    function isHardRunningDay(d) {
+      if (!d) return false;
+      const t = String(d.type || '').toLowerCase();
+      if (t === 'rest') return false;
+      const txt = `${d.cat || ''} ${d.workout || ''}`.toLowerCase();
+      if (/descanso/.test(txt)) return false;
+      return ['intervals', 'hills', 'fartlek', 'tempo', 'long_run', 'race'].includes(t) ||
+        /(series|cuesta|fartlek|tempo|tirada|competici[oó]n|test|progresiv|calidad)/.test(txt);
+    }
+
+    function getRunningSessionsMap() {
+      const result = { connected: false, profileName: '', byDate: {}, totalRuns: 0 };
+      try {
+        const rawWeeks = localStorage.getItem('eimendi_weeks');
+        if (!rawWeeks) return result;
+        const weeks = JSON.parse(rawWeeks);
+        if (!Array.isArray(weeks)) return result;
+        result.connected = true;
+        try {
+          const rp = JSON.parse(localStorage.getItem('eimendi_profile') || '{}');
+          result.profileName = rp.name || '';
+        } catch (_) { }
+        weeks.forEach(w => {
+          (w.days || []).forEach(d => {
+            if (!d || !d.date) return;
+            const t = String(d.type || '').toLowerCase();
+            const txt = `${d.cat || ''} ${d.workout || ''}`.toLowerCase();
+            if (t === 'rest' || t === 'strength' || (!d.workout && !d.cat) || /^\s*descanso\s*$/i.test(d.cat || '')) return;
+            if (!result.byDate[d.date]) result.byDate[d.date] = [];
+            result.byDate[d.date].push({
+              type: d.type || 'run',
+              cat: d.cat || 'Running',
+              workout: d.workout || 'Sesión de carrera',
+              obs: d.obs || '',
+              completed: !!d.completed,
+              isHard: isHardRunningDay(d),
+              source: 'auto'
+            });
+            result.totalRuns++;
+          });
+        });
+      } catch (_) { }
+      return result;
+    }
+
+    function getRunningInfoForDate(iso, cachedMap = null) {
+      const map = cachedMap || getRunningSessionsMap();
+      const autoRuns = map.byDate[iso] || [];
+      if (autoRuns.length > 0) return autoRuns;
+      const dt = parseLocalDateStr(iso);
+      if (!dt) return [];
+      const idx = dt.getDay() === 0 ? 6 : dt.getDay() - 1;
+      if ((STATE.manualRunDays || []).includes(idx)) {
+        return [{
+          type: 'manual',
+          cat: 'Running (manual)',
+          workout: 'Día de carrera marcado manualmente',
+          obs: '',
+          completed: false,
+          isHard: false,
+          source: 'manual'
+        }];
+      }
+      return [];
+    }
+
+    function toggleManualRunDay(dayIdx) {
+      if (!Array.isArray(STATE.manualRunDays)) STATE.manualRunDays = [];
+      const pos = STATE.manualRunDays.indexOf(dayIdx);
+      if (pos >= 0) STATE.manualRunDays.splice(pos, 1);
+      else STATE.manualRunDays.push(dayIdx);
+      STATE.manualRunDays.sort((a, b) => a - b);
+      persistManualRunDays();
+      renderRunningSyncCard();
+      renderMonthlyCalendar();
+      renderRunningAlertBanner();
+    }
+
+    function renderRunningSyncCard() {
+      const statusEl = document.getElementById('running-sync-status');
+      if (statusEl) {
+        const map = getRunningSessionsMap();
+        if (map.connected && map.totalRuns > 0) {
+          statusEl.innerHTML = `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:0.78rem; padding:8px 10px; border-radius:9px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.4);">
+            <span class="pill pill-success">✓ Conectado</span>
+            <span>Detectadas <strong>${map.totalRuns} sesiones</strong> de Eimendi Running${map.profileName ? ` (${escapeHtml(map.profileName)})` : ''}.</span>
+          </div>`;
+        } else {
+          statusEl.innerHTML = `<div style="font-size:0.76rem; color:var(--text-muted); padding:8px 10px; border-radius:9px; background:var(--bg-input); border:1px solid var(--border-subtle);">
+            No se encontraron sesiones de Eimendi Running en este navegador todavía. Si ya la usas desde <code>eimendi.github.io</code>, se conectará automáticamente al abrirla aquí.
+          </div>`;
+        }
+      }
+      document.querySelectorAll('#manual-run-days-grid .day-toggle-btn').forEach(btn => {
+        const dIdx = parseInt(btn.getAttribute('data-rday'), 10);
+        btn.classList.toggle('selected', (STATE.manualRunDays || []).includes(dIdx));
+      });
+    }
+
+    function isLowerBodyGymFocus(dayObj) {
+      if (!dayObj || !dayObj.isTrainingDay) return false;
+      const focusTxt = `${dayObj.title || ''} ${dayObj.focus || ''}`.toLowerCase();
+      return /(pierna|gl[uú]teo|abajo|inferior|full|todo|metab|cardio|cu[aá]dricep|femoral)/.test(focusTxt);
+    }
+
+    function renderRunningAlertBanner() {
+      const banner = document.getElementById('running-alert-banner');
+      if (!banner) return;
+      const todayStr = getTodayLocal();
+      const tmrDt = parseLocalDateStr(todayStr);
+      tmrDt.setDate(tmrDt.getDate() + 1);
+      const tomorrowStr = formatLocalDate(tmrDt);
+
+      const map = getRunningSessionsMap();
+      const todayRuns = getRunningInfoForDate(todayStr, map);
+      const tmrRuns = getRunningInfoForDate(tomorrowStr, map);
+
+      if (todayRuns.length === 0 && tmrRuns.length === 0) {
+        banner.style.display = 'none';
+        return;
+      }
+
+      const curW = getSelectedWeekObj();
+      const todayGym = curW?.days?.find(d => d.date === todayStr);
+      const gymHitsLegs = isLowerBodyGymFocus(todayGym) && !todayGym.completed;
+
+      const todayHard = todayRuns.some(r => r.isHard);
+      const tmrHard = tmrRuns.some(r => r.isHard);
+      const firstToday = todayRuns[0];
+      const firstTmr = tmrRuns[0];
+
+      let html = '';
+      if (todayHard && gymHitsLegs) {
+        html = `<strong>⚠️ Atención piernas hoy · Eimendi Running</strong><br>Hoy tienes <strong>${escapeHtml(firstToday.cat)}: ${escapeHtml(firstToday.workout)}</strong> y en el gym toca <strong>${escapeHtml(todayGym.title || todayGym.focus)}</strong>. Si notas las piernas cargadas, baja ligeramente el peso o deja 2 repeticiones en reserva.`;
+      } else if (tmrHard && gymHitsLegs) {
+        html = `<strong>🏃 Aviso para mañana · Eimendi Running</strong><br>Mañana tienes sesión exigente de carrera (<strong>${escapeHtml(firstTmr.cat)}: ${escapeHtml(firstTmr.workout)}</strong>) y hoy entrenas <strong>${escapeHtml(todayGym.title || todayGym.focus)}</strong>. Cuida el esfuerzo en pierna para llegar fresca/o a correr mañana.`;
+      } else if (firstToday) {
+        html = `<strong>🏃 Hoy también toca Running${firstToday.source === 'manual' ? ' (marcado)' : ''}</strong><br>${escapeHtml(firstToday.cat)}${firstToday.source === 'auto' ? `: ${escapeHtml(firstToday.workout)}` : ''}${firstToday.completed ? ' · <span style="color:var(--success); font-weight:800;">Completado</span>' : ''}`;
+      } else if (firstTmr) {
+        html = `<strong>🏃 Mañana toca Running${firstTmr.source === 'manual' ? ' (marcado)' : ''}</strong><br>${escapeHtml(firstTmr.cat)}${firstTmr.source === 'auto' ? `: ${escapeHtml(firstTmr.workout)}` : ''}`;
+      }
+
+      if (html) {
+        banner.innerHTML = html;
+        banner.style.display = 'block';
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    // =========================================================================
+    // CALENDARIO VISUAL MENSUAL Y RACHA
+    // =========================================================================
+    function calcWeeklyStreak() {
+      const doneDates = new Set();
+      (STATE.workoutsLog || []).forEach(w => { if (w.date) doneDates.add(w.date); });
+      (STATE.program?.weeks || []).forEach(wk => {
+        (wk.days || []).forEach(d => {
+          if (d.completed && d.date) doneDates.add(d.date);
+        });
+      });
+
+      const weekKeys = new Set();
+      doneDates.forEach(iso => {
+        const dt = parseLocalDateStr(iso);
+        if (!dt) return;
+        const mon = getMondayNoon(dt);
+        weekKeys.add(formatLocalDate(mon));
+      });
+
+      const now = new Date();
+      const thisMon = getMondayNoon(now);
+      let cursor = new Date(thisMon);
+      if (!weekKeys.has(formatLocalDate(cursor))) {
+        cursor.setDate(cursor.getDate() - 7);
+      }
+
+      let streakWeeks = 0;
+      while (weekKeys.has(formatLocalDate(cursor))) {
+        streakWeeks++;
+        cursor.setDate(cursor.getDate() - 7);
+        if (streakWeeks > 520) break;
+      }
+
+      const curMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-`;
+      const activeDaysThisMonth = Array.from(doneDates).filter(d => d.startsWith(curMonthPrefix)).length;
+      const trainedThisMonth = (STATE.workoutsLog || []).filter(w => w.date && w.date.startsWith(curMonthPrefix)).length;
+      return {
+        streakWeeks,
+        activeDaysThisMonth,
+        trainedThisMonth,
+        totalSessions: (STATE.workoutsLog || []).length
+      };
+    }
+
+    function jumpToCalendar() {
+      switchTab('history');
+      setTimeout(() => {
+        const card = document.getElementById('calendar-section-card');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+
+    function shiftCalendarMonth(delta) {
+      let m = STATE.calMonth + delta;
+      let y = STATE.calYear;
+      while (m < 0) { m += 12; y--; }
+      while (m > 11) { m -= 12; y++; }
+      STATE.calMonth = m;
+      STATE.calYear = y;
+      renderMonthlyCalendar();
+    }
+
+    function jumpCalendarToday() {
+      const now = new Date();
+      STATE.calYear = now.getFullYear();
+      STATE.calMonth = now.getMonth();
+      STATE.calSelectedDate = formatLocalDate(now);
+      renderMonthlyCalendar();
+    }
+
+    function selectCalendarDay(iso) {
+      STATE.calSelectedDate = iso;
+      renderMonthlyCalendar();
+    }
+
+    function renderMonthlyCalendar() {
+      const gridEl = document.getElementById('monthly-calendar-grid');
+      const titleEl = document.getElementById('cal-month-title');
+      const kpiEl = document.getElementById('cal-streak-kpis');
+      if (!gridEl || !titleEl || !kpiEl) return;
+
+      const streak = calcWeeklyStreak();
+      kpiEl.innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">🔥 Racha actual</div>
+          <div class="stat-value" style="color:var(--accent);">${streak.streakWeeks} sem</div>
+          <div class="stat-delta" style="color:var(--text-dim);">Semanas seguidas</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Sesiones este mes</div>
+          <div class="stat-value" style="color:var(--success);">${streak.trainedThisMonth}</div>
+          <div class="stat-delta" style="color:var(--text-dim);">${streak.activeDaysThisMonth} días activos</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total histórico</div>
+          <div class="stat-value">${streak.totalSessions}</div>
+          <div class="stat-delta" style="color:var(--text-dim);">Guardado sin límite</div>
+        </div>
+      `;
+
+      const y = STATE.calYear;
+      const m = STATE.calMonth;
+      titleEl.textContent = `${MONTH_NAMES[m]} ${y}`;
+
+      const planDates = new Set();
+      const doneDates = new Set();
+      const wmDates = new Set();
+      (STATE.program?.weeks || []).forEach(wk => {
+        (wk.days || []).forEach(d => {
+          if (!d.date || d.isPrePlan) return;
+          if (d.isTrainingDay) planDates.add(d.date);
+          if (d.completed) doneDates.add(d.date);
+        });
+      });
+      (STATE.workoutsLog || []).forEach(w => { if (w.date) doneDates.add(w.date); });
+      (STATE.weightLog || []).forEach(w => { if (w.date) wmDates.add(w.date); });
+      (STATE.measurements || []).forEach(ms => { if (ms.date) wmDates.add(ms.date); });
+      const runMap = getRunningSessionsMap();
+
+      const todayStr = getTodayLocal();
+      const selStr = STATE.calSelectedDate || todayStr;
+
+      const firstOfMonth = new Date(y, m, 1, 12, 0, 0);
+      const jsDow = firstOfMonth.getDay();
+      const startOffset = jsDow === 0 ? 6 : jsDow - 1;
+      const startDate = new Date(y, m, 1 - startOffset, 12, 0, 0);
+
+      const dows = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+      let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join('');
+
+      const totalCells = 42;
+      for (let i = 0; i < totalCells; i++) {
+        const dt = new Date(startDate);
+        dt.setDate(startDate.getDate() + i);
+        const iso = formatLocalDate(dt);
+        const isOther = dt.getMonth() !== m;
+        const isDone = doneDates.has(iso);
+        const isPlan = planDates.has(iso) && !isDone;
+        const hasWM = wmDates.has(iso);
+        const hasRun = getRunningInfoForDate(iso, runMap).length > 0;
+        const isToday = iso === todayStr;
+        const isSel = iso === selStr;
+
+        const cls = ['cal-cell'];
+        if (isOther) cls.push('other-month');
+        if (isDone) cls.push('done-gym');
+        if (isToday) cls.push('is-today');
+        if (isSel) cls.push('is-selected');
+
+        const dots = [];
+        if (isDone) dots.push('<span class="cal-dot cal-dot-gym"></span>');
+        else if (isPlan) dots.push('<span class="cal-dot cal-dot-plan"></span>');
+        if (hasWM) dots.push('<span class="cal-dot cal-dot-w"></span>');
+        if (hasRun) dots.push('<span class="cal-dot cal-dot-run"></span>');
+
+        html += `
+          <button type="button" class="${cls.join(' ')}" onclick="selectCalendarDay('${iso}')">
+            <span>${dt.getDate()}</span>
+            <span class="cal-dots">${dots.join('')}</span>
+          </button>
+        `;
+      }
+
+      gridEl.innerHTML = html;
+      renderCalendarDayDetail(selStr, runMap);
+    }
+
+    function openPlannedDayFromCalendar(weekIdx, dayIdx) {
+      STATE.selectedWeekIdx = weekIdx;
+      openDaySession(dayIdx);
+    }
+
+    function renderCalendarDayDetail(iso, cachedRunMap = null) {
+      const box = document.getElementById('cal-day-detail');
+      if (!box || !iso) return;
+
+      const gymLogs = (STATE.workoutsLog || []).filter(w => w.date === iso);
+      let planned = null;
+      const weeks = STATE.program?.weeks || [];
+      for (let wi = 0; wi < weeks.length; wi++) {
+        const dArr = weeks[wi].days || [];
+        for (let di = 0; di < dArr.length; di++) {
+          if (dArr[di].date === iso && !dArr[di].isPrePlan) {
+            planned = { weekIdx: wi, dayIdx: di, day: dArr[di] };
+            break;
+          }
+        }
+        if (planned) break;
+      }
+      const wLogs = (STATE.weightLog || []).filter(w => w.date === iso);
+      const mLogs = (STATE.measurements || []).filter(ms => ms.date === iso);
+      const rLogs = getRunningInfoForDate(iso, cachedRunMap);
+
+      const parts = [];
+      gymLogs.forEach(w => {
+        parts.push(`<div style="font-size:0.78rem; margin-top:4px;">✅ <strong>Gym hecho:</strong> ${escapeHtml(w.title)} · ${w.totalSets} series · ${w.totalVolume.toLocaleString('es-ES')} kg</div>`);
+      });
+      if (planned && planned.day.isTrainingDay && gymLogs.length === 0) {
+        parts.push(`<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px; font-size:0.78rem;">
+          <span>🟠 <strong>Planificado:</strong> ${escapeHtml(planned.day.title || planned.day.focus)}${planned.day.completed ? ' (Completado)' : ''}</span>
+          <button class="btn btn-primary btn-sm" onclick="openPlannedDayFromCalendar(${planned.weekIdx}, ${planned.dayIdx})">${planned.day.completed ? 'Ver' : 'Entrenar'}</button>
+        </div>`);
+      }
+      wLogs.forEach(w => {
+        parts.push(`<div style="font-size:0.78rem; margin-top:4px;">⚖️ <strong>Peso:</strong> ${w.weight} kg${w.note ? ` · ${escapeHtml(w.note)}` : ''}</div>`);
+      });
+      mLogs.forEach(ms => {
+        const summary = MEAS_METRICS.filter(m => ms[m.key] !== undefined && ms[m.key] !== null).map(m => `${m.label} ${ms[m.key]}${m.unit}`).join(', ');
+        if (summary) parts.push(`<div style="font-size:0.78rem; margin-top:4px;">📏 <strong>Medidas:</strong> ${escapeHtml(summary)}</div>`);
+      });
+      rLogs.forEach(r => {
+        parts.push(`<div style="font-size:0.78rem; margin-top:4px;">🏃 <strong>Eimendi Running:</strong> ${escapeHtml(r.cat)}${r.source === 'auto' ? ` · ${escapeHtml(r.workout)}` : ''}${r.completed ? ' ✅' : ''}</div>`);
+      });
+
+      if (parts.length === 0) {
+        parts.push(`<div style="font-size:0.76rem; color:var(--text-dim); margin-top:4px;">Día de descanso / sin registros.</div>`);
+      }
+
+      box.innerHTML = `
+        <div class="card-elevated" style="padding:10px 12px;">
+          <div style="font-weight:800; font-size:0.84rem; color:var(--accent);">📅 ${getRealDayLabel(iso)}</div>
+          ${parts.join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // PESTAÑA 4: HISTORIAL, COPIA AUTOMÁTICA & NUBE
+    // =========================================================================
+    function buildBackupPayload() {
+      return {
+        app: 'Eimendi Gym',
+        exportedAt: new Date().toISOString(),
+        profile: STATE.profile,
+        customExercises: STATE.customExercises,
+        program: STATE.program,
+        completedBlocks: STATE.completedBlocks,
+        weekPlan: STATE.weekPlan,
+        weightLog: STATE.weightLog,
+        measurements: STATE.measurements,
+        exerciseHistory: STATE.exerciseHistory,
+        workoutsLog: STATE.workoutsLog,
+        manualRunDays: STATE.manualRunDays
+      };
+    }
+
+    function applyBackupPayload(parsed) {
+      STATE.profile = parsed.profile;
+      STATE.customExercises = parsed.customExercises || [];
+      STATE.program = parsed.program || STATE.program;
+      STATE.completedBlocks = parsed.completedBlocks || [];
+      STATE.weekPlan = parsed.weekPlan || STATE.weekPlan;
+      STATE.weightLog = parsed.weightLog || [];
+      STATE.measurements = parsed.measurements || [];
+      STATE.exerciseHistory = parsed.exerciseHistory || {};
+      STATE.workoutsLog = parsed.workoutsLog || [];
+      if (Array.isArray(parsed.manualRunDays)) STATE.manualRunDays = parsed.manualRunDays;
+
+      saveProfile();
+      saveCustomExercises();
+      saveCompletedBlocks();
+      if (!STATE.program || !Array.isArray(STATE.program.weeks) || STATE.program.weeks.length === 0) {
+        generateSixMonthProgram(1, 1, getMondayNoon(new Date()), false);
+      } else {
+        syncSelectedWeekToToday();
+        saveProgram();
+      }
+      persistWeightLog();
+      persistMeasurements();
+      saveExHistory();
+      saveWorkoutsLog();
+      persistManualRunDays();
+      localStorage.setItem(KEYS.onboarded, 'true');
+      renderHeaderMeta();
+      switchTab('week');
+    }
+
+    function formatLocalTimestamp(dateObj) {
+      const d = dateObj || new Date();
+      return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function saveAutoSnapshot(reason = 'Guardado automático') {
+      const snap = {
+        id: 'snap_' + Date.now(),
+        dateLabel: formatLocalTimestamp(new Date()),
+        reason,
+        sessionsCount: (STATE.workoutsLog || []).length,
+        weightCount: (STATE.weightLog || []).length,
+        measCount: (STATE.measurements || []).length,
+        data: buildBackupPayload()
+      };
+      if (!Array.isArray(STATE.snapshots)) STATE.snapshots = [];
+      STATE.snapshots.unshift(snap);
+      if (STATE.snapshots.length > 3) STATE.snapshots = STATE.snapshots.slice(0, 3);
+      persistSnapshots();
+    }
+
+    function restoreSnapshot(idx) {
+      const snap = STATE.snapshots && STATE.snapshots[idx];
+      if (!snap || !snap.data) return;
+      if (!confirm(`¿Restaurar la copia automática del ${snap.dateLabel} (${snap.reason})?`)) return;
+      applyBackupPayload(snap.data);
+      showToast('Copia automática restaurada.', 'success');
+    }
+
+    function renderAutoSnapshots() {
+      const el = document.getElementById('auto-snapshots-list');
+      if (!el) return;
+      const snaps = STATE.snapshots || [];
+      if (snaps.length === 0) {
+        el.innerHTML = 'Todavía no se ha generado ninguna copia automática. Se creará una tras tu próximo entreno, pesaje o medida.';
+        return;
+      }
+      el.innerHTML = snaps.map((s, idx) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 0; ${idx > 0 ? 'border-top:1px solid var(--border-subtle);' : ''}">
+          <div>
+            <strong style="color:var(--text-main);">${escapeHtml(s.dateLabel)}</strong> · ${escapeHtml(s.reason)}
+            <div style="font-size:0.7rem; color:var(--text-dim); font-family:var(--font-mono);">${s.sessionsCount || 0} ses. · ${s.weightCount || 0} pesos · ${s.measCount || 0} med.</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="restoreSnapshot(${idx})">Restaurar</button>
+        </div>
+      `).join('');
+    }
+
+    function renderBackupReminder() {
+      const banner = document.getElementById('backup-reminder-banner');
+      if (!banner) return;
+      const hasData = (STATE.workoutsLog || []).length > 0 || (STATE.weightLog || []).length > 1 || (STATE.measurements || []).length > 0;
+      if (!hasData) {
+        banner.style.display = 'none';
+        return;
+      }
+      const refDateStr = STATE.lastBackupDate || STATE.program?.planStartDate || '';
+      if (!refDateStr) {
+        banner.style.display = 'none';
+        return;
+      }
+      const refDt = parseLocalDateStr(refDateStr);
+      const todayDt = parseLocalDateStr(getTodayLocal());
+      const diffDays = refDt && todayDt ? Math.floor((todayDt - refDt) / (1000 * 60 * 60 * 24)) : 0;
+      if (diffDays >= 30) {
+        banner.innerHTML = `⚠️ Llevas <strong>${diffDays} días</strong> sin descargar una copia externa ni subir a la nube. Recomendación: descarga tu JSON o sincroniza en la nube.`;
+        banner.style.display = 'block';
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    function encodeSyncCode(obj) {
+      const json = JSON.stringify(obj);
+      return 'EMGYM1:' + btoa(unescape(encodeURIComponent(json)));
+    }
+
+    function decodeSyncCode(raw) {
+      const clean = String(raw || '').trim().replace(/^EMGYM1:/, '').replace(/\s+/g, '');
+      const json = decodeURIComponent(escape(atob(clean)));
+      return JSON.parse(json);
+    }
+
+    function copySyncCode() {
+      try {
+        const code = encodeSyncCode(buildBackupPayload());
+        const onCopied = () => {
+          STATE.lastBackupDate = getTodayLocal();
+          persistLastBackup();
+          renderBackupReminder();
+          showToast('📋 Código de copia copiado. Pégalo en tus notas o en otro móvil.', 'success');
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(onCopied).catch(() => fallbackCopyText(code, onCopied));
+        } else {
+          fallbackCopyText(code, onCopied);
+        }
+      } catch (e) {
+        showToast('No se pudo generar el código de copia.');
+      }
+    }
+
+    function fallbackCopyText(text, doneCb) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); doneCb(); } catch (_) { showToast('No se pudo copiar automáticamente.'); }
+      document.body.removeChild(ta);
+    }
+
+    function openPasteCodeModal() {
+      const input = document.getElementById('paste-code-input');
+      if (input) input.value = '';
+      openModal('modal-paste-code');
+    }
+
+    function importSyncCode() {
+      const raw = (document.getElementById('paste-code-input')?.value || '').trim();
+      if (!raw) return showToast('Pega primero el código de copia.');
+      try {
+        const parsed = decodeSyncCode(raw);
+        if (!parsed || parsed.app !== 'Eimendi Gym' || !parsed.profile) {
+          return showToast('El código no es válido o no pertenece a Eimendi Gym.');
+        }
+        if (!confirm('¿Restaurar todos tus datos desde este código? Se actualizarán tus entrenos y progreso en este dispositivo.')) return;
+        applyBackupPayload(parsed);
+        closeModal('modal-paste-code');
+        showToast('Datos restaurados desde el código.', 'success');
+      } catch (e) {
+        showToast('Código corrupto o incompleto. Asegúrate de copiarlo entero.');
+      }
+    }
+
+    function renderCloudStatus() {
+      const pill = document.getElementById('cloud-status-pill');
+      const tokenEl = document.getElementById('cloud-gh-token');
+      const gistEl = document.getElementById('cloud-gist-id');
+      const autoEl = document.getElementById('cloud-auto-sync');
+      const cc = STATE.cloudConfig || {};
+      if (tokenEl && document.activeElement !== tokenEl) tokenEl.value = cc.token || '';
+      if (gistEl && document.activeElement !== gistEl) gistEl.value = cc.gistId || '';
+      if (autoEl) autoEl.checked = !!cc.autoSync;
+      if (!pill) return;
+      pill.classList.remove('pill-success', 'pill-accent');
+      if (cc.token && cc.lastSync) {
+        pill.classList.add('pill-success');
+        pill.textContent = `Sincronizado ${cc.lastSync}`;
+      } else if (cc.token) {
+        pill.classList.add('pill-accent');
+        pill.textContent = 'Configurada';
+      } else {
+        pill.textContent = 'No configurada';
+      }
+    }
+
+    function toggleCloudAutoSync(enabled) {
+      STATE.cloudConfig.autoSync = !!enabled;
+      persistCloudConfig();
+      showToast(enabled ? 'Auto-subida activada.' : 'Auto-subida desactivada.');
+    }
+
+    async function pushToGist(token, gistId, silent = false) {
+      const cleanToken = String(token || '').trim();
+      const cleanId = String(gistId || '').trim();
+      if (!cleanToken) {
+        if (!silent) showToast('Introduce tu token personal de GitHub (permiso gist).');
+        return false;
+      }
+      const pill = document.getElementById('cloud-status-pill');
+      if (pill) pill.textContent = 'Subiendo...';
+
+      const body = {
+        description: 'Eimendi Gym - Copia privada automática',
+        public: false,
+        files: {
+          'eimendi_gym_backup.json': {
+            content: JSON.stringify(buildBackupPayload())
+          }
+        }
+      };
+
+      const url = cleanId ? `https://api.github.com/gists/${encodeURIComponent(cleanId)}` : 'https://api.github.com/gists';
+      const method = cleanId ? 'PATCH' : 'POST';
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: {
+            'Authorization': `Bearer ${cleanToken}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) {
+          if (!silent) showToast(`Error al subir a la nube (HTTP ${res.status}). Revisa el token y el ID.`);
+          renderCloudStatus();
+          return false;
+        }
+        const data = await res.json();
+        STATE.cloudConfig.token = cleanToken;
+        STATE.cloudConfig.gistId = data.id || cleanId;
+        STATE.cloudConfig.lastSync = formatLocalTimestamp(new Date());
+        persistCloudConfig();
+        STATE.lastBackupDate = getTodayLocal();
+        persistLastBackup();
+        renderCloudStatus();
+        renderBackupReminder();
+        if (!silent) showToast('☁️ Copia guardada en tu GitHub Gist privado.', 'success');
+        return true;
+      } catch (err) {
+        if (!silent) showToast('Sin conexión o error de red al subir a GitHub Gist.');
+        renderCloudStatus();
+        return false;
+      }
+    }
+
+    function cloudSaveSettingsAndPush() {
+      const token = (document.getElementById('cloud-gh-token')?.value || '').trim();
+      const gistId = (document.getElementById('cloud-gist-id')?.value || '').trim();
+      if (!token) return showToast('Pega primero tu token de GitHub con permiso gist.');
+      STATE.cloudConfig.token = token;
+      STATE.cloudConfig.gistId = gistId;
+      persistCloudConfig();
+      pushToGist(token, gistId, false);
+    }
+
+    async function cloudPullFromGist() {
+      const token = (document.getElementById('cloud-gh-token')?.value || STATE.cloudConfig.token || '').trim();
+      const gistId = (document.getElementById('cloud-gist-id')?.value || STATE.cloudConfig.gistId || '').trim();
+      if (!gistId) return showToast('Introduce el ID del Gist que quieres descargar.');
+      const headers = { 'Accept': 'application/vnd.github+json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      try {
+        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, { headers });
+        if (!res.ok) return showToast(`No se pudo descargar el Gist (HTTP ${res.status}).`);
+        const data = await res.json();
+        const fileObj = data.files && data.files['eimendi_gym_backup.json'];
+        if (!fileObj || !fileObj.content) return showToast('Este Gist no contiene una copia de Eimendi Gym.');
+        const parsed = JSON.parse(fileObj.content);
+        if (!parsed || parsed.app !== 'Eimendi Gym' || !parsed.profile) {
+          return showToast('El contenido del Gist no es válido.');
+        }
+        if (!confirm('¿Descargar y restaurar tus datos desde la nube? Se sobrescribirán los datos locales actuales.')) return;
+        STATE.cloudConfig.token = token;
+        STATE.cloudConfig.gistId = gistId;
+        STATE.cloudConfig.lastSync = formatLocalTimestamp(new Date());
+        persistCloudConfig();
+        STATE.lastBackupDate = getTodayLocal();
+        persistLastBackup();
+        applyBackupPayload(parsed);
+        showToast('☁️ Datos restaurados desde tu nube privada.', 'success');
+      } catch (err) {
+        showToast('Sin conexión o error de red al leer el Gist.');
+      }
+    }
+
+    function maybeCloudAutoPush() {
+      const cc = STATE.cloudConfig || {};
+      if (!cc.autoSync || !cc.token || !navigator.onLine) return;
+      clearTimeout(window.__cloudPushTimer);
+      window.__cloudPushTimer = setTimeout(() => {
+        pushToGist(cc.token, cc.gistId, true);
+      }, 1500);
+    }
+
     function renderHistoryView() {
+      renderMonthlyCalendar();
+      renderRunningSyncCard();
+      renderAutoSnapshots();
+      renderBackupReminder();
+      renderCloudStatus();
+
       const listEl = document.getElementById('workouts-history-list');
       const blocks = STATE.completedBlocks || [];
       let blocksHtml = '';
@@ -5629,18 +6884,7 @@
     }
 
     function exportBackupJSON() {
-      const data = {
-        app: 'Eimendi Gym',
-        exportedAt: new Date().toISOString(),
-        profile: STATE.profile,
-        customExercises: STATE.customExercises,
-        program: STATE.program,
-        completedBlocks: STATE.completedBlocks,
-        weekPlan: STATE.weekPlan,
-        weightLog: STATE.weightLog,
-        exerciseHistory: STATE.exerciseHistory,
-        workoutsLog: STATE.workoutsLog
-      };
+      const data = buildBackupPayload();
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -5650,6 +6894,9 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      STATE.lastBackupDate = getTodayLocal();
+      persistLastBackup();
+      renderBackupReminder();
       showToast('Copia de seguridad descargada.', 'success');
     }
 
@@ -5663,29 +6910,7 @@
           if (!parsed.profile || parsed.app !== 'Eimendi Gym') {
             return showToast('El archivo no es una copia válida de Eimendi Gym.');
           }
-          STATE.profile = parsed.profile;
-          STATE.customExercises = parsed.customExercises || [];
-          STATE.program = parsed.program || STATE.program;
-          STATE.completedBlocks = parsed.completedBlocks || [];
-          STATE.weekPlan = parsed.weekPlan || STATE.weekPlan;
-          STATE.weightLog = parsed.weightLog || [];
-          STATE.exerciseHistory = parsed.exerciseHistory || {};
-          STATE.workoutsLog = parsed.workoutsLog || [];
-          saveProfile();
-          saveCustomExercises();
-          saveCompletedBlocks();
-          if (!STATE.program || !Array.isArray(STATE.program.weeks) || STATE.program.weeks.length === 0) {
-            generateSixMonthProgram(1, 1, getMondayNoon(new Date()), false);
-          } else {
-            syncSelectedWeekToToday();
-            saveProgram();
-          }
-          saveWeightLog();
-          saveExHistory();
-          saveWorkoutsLog();
-          localStorage.setItem(KEYS.onboarded, 'true');
-          renderHeaderMeta();
-          switchTab('week');
+          applyBackupPayload(parsed);
           showToast('Copia de seguridad restaurada con éxito.', 'success');
         } catch (err) {
           showToast('No se pudo leer el archivo JSON.');
