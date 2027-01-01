@@ -3095,6 +3095,7 @@
       program: { blockNum: 1, startWeekNum: 1, startDate: '', endDate: '', totalWeeks: 26, nextBlockPromptDismissed: false, weeks: [] },
       completedBlocks: [],
       selectedWeekIdx: 0,
+      showPastUncompleted: false,
       weightRange: 'all',
       measMetric: 'waist',
       measRange: 'all',
@@ -4026,9 +4027,11 @@
       document.getElementById('meta-weight-text').textContent = latestW ? `${latestW.weight} kg` : '-- kg';
 
       const curW = getSelectedWeekObj();
-      const trainDays = ((curW && curW.days) || []).filter(d => !d.isPrePlan && d.isTrainingDay);
-      const doneDays = trainDays.filter(d => d.completed);
-      document.getElementById('meta-week-progress').textContent = `✅ ${doneDays.length}/${trainDays.length} esta semana`;
+      const todayMetaStr = getTodayLocal();
+      const startMetaBound = (curW && curW.weekInBlock === 1 && STATE.program?.planStartDate) ? STATE.program.planStartDate : null;
+      const visTrainMeta = ((curW && curW.days) || []).filter(d => !d.isPrePlan && (!startMetaBound || d.date >= startMetaBound) && d.isTrainingDay && (d.completed || d.date >= todayMetaStr));
+      const doneDays = visTrainMeta.filter(d => d.completed);
+      document.getElementById('meta-week-progress').textContent = `✅ ${doneDays.length}/${visTrainMeta.length} esta semana`;
 
       const streak = calcWeeklyStreak();
       const streakEl = document.getElementById('meta-streak-text');
@@ -4622,10 +4625,12 @@
       }
 
       const startBound = (curW && curW.weekInBlock === 1 && STATE.program?.planStartDate) ? STATE.program.planStartDate : null;
-      const visibleDays = days.filter(d => !d.isPrePlan && (!startBound || d.date >= startBound));
+      const baseDays = days.filter(d => !d.isPrePlan && (!startBound || d.date >= startBound));
+      const hiddenPastCount = baseDays.filter(d => d.date < todayStr && !d.completed).length;
+      const visibleDays = baseDays.filter(d => STATE.showPastUncompleted || d.completed || d.date >= todayStr);
 
-      // KPIs
-      const trainDays = visibleDays.filter(d => d.isTrainingDay);
+      // KPIs (cuenta entrenos completados + entrenos pendientes de hoy en adelante)
+      const trainDays = baseDays.filter(d => d.isTrainingDay && (d.completed || d.date >= todayStr));
       const doneDays = trainDays.filter(d => d.completed);
       document.getElementById('kpi-week-done').textContent = `${doneDays.length} / ${trainDays.length}`;
       document.getElementById('kpi-week-sub').textContent = trainDays.length > 0 && doneDays.length === trainDays.length ? '¡Semana completada!' : (curW ? `Semana ${curW.weekNum}` : 'Progreso semanal');
@@ -4660,12 +4665,14 @@
       if (realTodayPill) realTodayPill.textContent = `📅 Hoy: ${getRealDayLabel(todayStr)}`;
 
       if (curW && visibleDays.length > 0) {
-        if (curW.weekInBlock === 1 && visibleDays.length === 1) {
-          document.getElementById('week-range-title').textContent = `Semana ${curW.weekNum} (Hoy ${formatShortDate(visibleDays[0].date)})`;
-        } else if (curW.weekInBlock === 1 && visibleDays.length < 7) {
-          document.getElementById('week-range-title').textContent = `Semana ${curW.weekNum} (Desde hoy ${formatShortDate(visibleDays[0].date)} - ${formatShortDate(visibleDays[visibleDays.length - 1].date)})`;
+        const firstVis = visibleDays[0].date;
+        const lastVis = visibleDays[visibleDays.length - 1].date;
+        if (visibleDays.length === 1) {
+          document.getElementById('week-range-title').textContent = `Semana ${curW.weekNum} (${firstVis === todayStr ? 'Hoy ' : ''}${formatShortDate(firstVis)})`;
+        } else if (firstVis === todayStr || (curW.weekInBlock === 1 && visibleDays.length < 7)) {
+          document.getElementById('week-range-title').textContent = `Semana ${curW.weekNum} (${firstVis === todayStr ? 'Desde hoy ' : ''}${formatShortDate(firstVis)} - ${formatShortDate(lastVis)})`;
         } else {
-          document.getElementById('week-range-title').textContent = `Semana ${curW.weekNum} (${formatShortDate(days[0].date)} - ${formatShortDate(days[6].date)})`;
+          document.getElementById('week-range-title').textContent = `Semana ${curW.weekNum} (${formatShortDate(firstVis)} - ${formatShortDate(lastVis)})`;
         }
         const pPill = document.getElementById('week-phase-pill');
         if (pPill) {
@@ -4674,6 +4681,8 @@
             : `Mes ${curW.month || 1}/6 · ${curW.phase || 'Entreno'}`;
           pPill.className = curW.isDeload ? 'pill pill-success' : 'pill pill-purple';
         }
+      } else if (curW) {
+        document.getElementById('week-range-title').textContent = `Semana ${curW.weekNum} (${formatShortDate(curW.startDate)} - ${formatShortDate(curW.endDate)})`;
       }
       const g = GOAL_META[STATE.profile.goal];
       const shownStart = STATE.program?.planStartDate || STATE.program?.startDate;
@@ -4683,10 +4692,12 @@
       if (sel) {
         sel.innerHTML = weeks.map((w, i) => {
           const isRealNow = w.days && w.days.some(d => d.date === todayStr);
-          const wVis = (w.days || []).filter(d => !d.isPrePlan);
+          const wStartBound = (w.weekInBlock === 1 && STATE.program?.planStartDate) ? STATE.program.planStartDate : null;
+          const wBase = (w.days || []).filter(d => !d.isPrePlan && (!wStartBound || d.date >= wStartBound));
+          const wVis = wBase.filter(d => d.completed || d.date >= todayStr);
           const doneC = wVis.filter(d => d.isTrainingDay && d.completed).length;
           const totC = wVis.filter(d => d.isTrainingDay).length;
-          const rStart = (w.weekInBlock === 1 && wVis.length > 0) ? wVis[0].date : w.startDate;
+          const rStart = wVis.length > 0 ? wVis[0].date : w.startDate;
           const tag = w.isDeload ? '🌿 Descarga' : (w.phase || '');
           return `<option value="${i}" ${i === STATE.selectedWeekIdx ? 'selected' : ''}>${isRealNow ? '⭐ ' : ''}Sem ${w.weekNum} · ${formatShortDate(rStart)}-${formatShortDate(w.endDate)} · ${tag} (${doneC}/${totC})</option>`;
         }).join('');
@@ -4694,7 +4705,11 @@
 
       const container = document.getElementById('week-days-container');
       if (visibleDays.length === 0) {
-        container.innerHTML = `<div class="empty-state">Configura tu plan en <strong>⚙️ Mi Plan</strong> para generar tus entrenamientos semanales.</div>`;
+        if (hiddenPastCount > 0) {
+          container.innerHTML = `<div class="empty-state">No hay entrenamientos completados ni pendientes desde hoy en esta semana.<br><button class="btn-ghost btn-sm" style="margin-top:8px; font-size:0.74rem; color:var(--text-dim);" onclick="toggleShowPastDays()">Ver días anteriores sin completar (${hiddenPastCount})</button></div>`;
+        } else {
+          container.innerHTML = `<div class="empty-state">Configura tu plan en <strong>⚙️ Mi Plan</strong> para generar tus entrenamientos semanales.</div>`;
+        }
         return;
       }
 
@@ -4778,7 +4793,17 @@
             <div class="ex-preview-list">${exRowsHtml}</div>
           </div>
         `;
-      }).join('');
+      }).join('') + (hiddenPastCount > 0 ? `
+        <div style="text-align:center; margin-top:8px;">
+          <button class="btn-ghost btn-sm" style="font-size:0.72rem; color:var(--text-dim);" onclick="toggleShowPastDays()">
+            ${STATE.showPastUncompleted ? 'Ocultar días anteriores sin completar' : `Ver días anteriores sin completar (${hiddenPastCount})`}
+          </button>
+        </div>` : '');
+    }
+
+    function toggleShowPastDays() {
+      STATE.showPastUncompleted = !STATE.showPastUncompleted;
+      renderWeekView();
     }
 
     function navigateWeek(delta) {
@@ -6428,7 +6453,7 @@
         const iso = formatLocalDate(dt);
         const isOther = dt.getMonth() !== m;
         const isDone = doneDates.has(iso);
-        const isPlan = planDates.has(iso) && !isDone;
+        const isPlan = planDates.has(iso) && !isDone && iso >= todayStr;
         const hasWM = wmDates.has(iso);
         const hasRun = getRunningInfoForDate(iso, runMap).length > 0;
         const isToday = iso === todayStr;
@@ -6488,9 +6513,9 @@
       gymLogs.forEach(w => {
         parts.push(`<div style="font-size:0.78rem; margin-top:4px;">✅ <strong>Gym hecho:</strong> ${escapeHtml(w.title)} · ${w.totalSets} series · ${w.totalVolume.toLocaleString('es-ES')} kg</div>`);
       });
-      if (planned && planned.day.isTrainingDay && gymLogs.length === 0) {
+      if (planned && planned.day.isTrainingDay && gymLogs.length === 0 && (iso >= getTodayLocal() || planned.day.completed)) {
         parts.push(`<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px; font-size:0.78rem;">
-          <span>🟠 <strong>Planificado:</strong> ${escapeHtml(planned.day.title || planned.day.focus)}${planned.day.completed ? ' (Completado)' : ''}</span>
+          <span>${planned.day.completed ? '✅' : '🟠'} <strong>${planned.day.completed ? 'Completado' : 'Planificado'}:</strong> ${escapeHtml(planned.day.title || planned.day.focus)}</span>
           <button class="btn btn-primary btn-sm" onclick="openPlannedDayFromCalendar(${planned.weekIdx}, ${planned.dayIdx})">${planned.day.completed ? 'Ver' : 'Entrenar'}</button>
         </div>`);
       }
