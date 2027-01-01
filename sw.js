@@ -2,7 +2,7 @@
  * Eimendi Gym - Service Worker para Soporte Offline (PWA)
  */
 
-const CACHE_NAME = 'eimendi-gym-v8';
+const CACHE_NAME = 'eimendi-gym-v9';
 const STATIC_ASSETS = [
   './',
   './index.html',
