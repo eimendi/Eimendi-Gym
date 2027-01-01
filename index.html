@@ -2946,7 +2946,6 @@
       { id: 'chest_machine_press', name: 'Press de pecho en máquina', muscle: 'Pecho', equipment: 'Máquina', defaultReps: '10-12' },
       { id: 'chest_pec_deck', name: 'Aperturas en máquina (Pec Deck)', muscle: 'Pecho', equipment: 'Máquina', defaultReps: '12-15' },
       { id: 'chest_barbell', name: 'Press de banca con barra', muscle: 'Pecho', equipment: 'Barra', defaultReps: '8-10' },
-      { id: 'chest_cable_fly', name: 'Cruces en polea', muscle: 'Pecho', equipment: 'Polea', defaultReps: '12-15' },
       { id: 'chest_db_fly', name: 'Aperturas con mancuernas', muscle: 'Pecho', equipment: 'Mancuernas', defaultReps: '12-15' },
       { id: 'chest_tubular_press', name: 'Press de pecho con gomas y asas (puerta)', muscle: 'Pecho', equipment: 'Gomas tubulares', defaultReps: '12-15', notes: 'Ancla la goma en la puerta a altura del pecho. Combina colores para subir kg.' },
       { id: 'chest_tubular_fly', name: 'Aperturas / cruces con gomas (puerta)', muscle: 'Pecho', equipment: 'Gomas tubulares', defaultReps: '12-15', notes: 'Anclaje medio en puerta. Junta las asas al frente apretando pectoral.' },
@@ -3191,6 +3190,35 @@
         });
         STATE.program.scheduleVer = 'v6_no_past_days';
         saveProgram();
+      }
+
+      // Sustituir automáticamente 'Cruces en polea' en días NO completados ya creados
+      if (STATE.program && Array.isArray(STATE.program.weeks)) {
+        let replacedCableFly = false;
+        const altPecDeck = BASE_EXERCISES.find(e => e.id === 'chest_pec_deck');
+        const altDbFly = BASE_EXERCISES.find(e => e.id === 'chest_db_fly');
+        const preferDb = STATE.profile.equipment === 'dumbbells' || STATE.profile.location === 'home';
+        STATE.program.weeks.forEach(w => {
+          (w.days || []).forEach(d => {
+            if (d.completed || !Array.isArray(d.exercises)) return;
+            const hasPecDeck = d.exercises.some(e => e.exId === 'chest_pec_deck');
+            d.exercises = d.exercises.map(ex => {
+              if (ex.exId !== 'chest_cable_fly') return ex;
+              replacedCableFly = true;
+              const pick = (!preferDb && !hasPecDeck && altPecDeck) ? altPecDeck : altDbFly;
+              if (!pick) return ex;
+              return {
+                ...ex,
+                exId: pick.id,
+                name: pick.name,
+                muscle: pick.muscle,
+                equipment: pick.equipment,
+                notes: pick.notes || ''
+              };
+            });
+          });
+        });
+        if (replacedCableFly) saveProgram();
       }
 
       // Posicionar automáticamente en la semana real que corresponde a HOY
